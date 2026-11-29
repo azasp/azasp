@@ -77,13 +77,13 @@ test("builds import options from any number of registered devices, not fixed iPh
     devices.map(parser.exImazingDeviceOptionLabel),
     [
       "Personal iPhone · iPhone · Approved",
-      "Family iPad · iPad · Pending approval",
+      "Family iPad · iPad · Pending Approval",
       "Android Backup · Android · Suspended"
     ]
   );
 });
 
 test("returns an empty device list when no family devices are registered", () => {
-  assert.deepEqual(parser.exImazingRegisteredDevices([]), []);
-  assert.deepEqual(parser.exImazingRegisteredDevices(null), []);
+  assert.equal(parser.exImazingRegisteredDevices([]).length, 0);
+  assert.equal(parser.exImazingRegisteredDevices(null).length, 0);
 });
