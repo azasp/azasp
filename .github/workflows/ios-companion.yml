@@ -23,7 +23,7 @@ jobs:
       - name: Show Xcode version
         run: xcodebuild -version
 
-      - name: Prepare local build configuration
+      - name: Prepare build configuration
         working-directory: ios/MyTrackerCompanion
         run: cp Config/Secrets.example.xcconfig Config/Secrets.xcconfig
 
@@ -33,6 +33,37 @@ jobs:
           xcodebuild \
             -project MyTrackerCompanion.xcodeproj \
             -scheme MyTrackerCompanion \
+            -configuration Release \
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO \
             build
+
+      - name: Build unsigned iPhone app
+        working-directory: ios/MyTrackerCompanion
+        run: |
+          xcodebuild \
+            -project MyTrackerCompanion.xcodeproj \
+            -scheme MyTrackerCompanion \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/MyTrackerDerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+          APP_PATH="$RUNNER_TEMP/MyTrackerDerivedData/Build/Products/Release-iphoneos/MyTrackerCompanion.app"
+          test -d "$APP_PATH"
+          mkdir -p "$RUNNER_TEMP/MyTrackerIPA/Payload"
+          ditto "$APP_PATH" "$RUNNER_TEMP/MyTrackerIPA/Payload/MyTrackerCompanion.app"
+          cd "$RUNNER_TEMP/MyTrackerIPA"
+          /usr/bin/zip -qry "$GITHUB_WORKSPACE/MyTrackerCompanion-unsigned.ipa" Payload
+          test -s "$GITHUB_WORKSPACE/MyTrackerCompanion-unsigned.ipa"
+
+      - name: Upload unsigned IPA for AltStore
+        uses: actions/upload-artifact@v4
+        with:
+          name: mytracker-companion-unsigned-ipa
+          path: MyTrackerCompanion-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
