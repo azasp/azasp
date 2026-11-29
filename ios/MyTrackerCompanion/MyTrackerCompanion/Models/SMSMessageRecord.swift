@@ -36,8 +36,17 @@ final class SMSMessageRecord {
 /// a free Apple Account for personal sideloading.
 @MainActor
 enum LocalSMSStore {
+    private static var cachedContainer: ModelContainer?
+
     static func makeContext() throws -> ModelContext {
-        let container = try ModelContainer(for: SMSMessageRecord.self)
+        let container: ModelContainer
+        if let cachedContainer {
+            container = cachedContainer
+        } else {
+            let created = try ModelContainer(for: SMSMessageRecord.self)
+            cachedContainer = created
+            container = created
+        }
         return ModelContext(container)
     }
 
