@@ -25,7 +25,7 @@ final class SMSMessageRecord {
         amount = parsed.amount
         merchant = parsed.merchant
         isTransaction = parsed.isTransaction
-        syncState = "pending"
+        syncState = message.syncState
         syncNote = nil
     }
 }
