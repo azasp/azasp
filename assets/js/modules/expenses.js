@@ -259,8 +259,17 @@ function exImazingSmsImportBox(canEdit) {
                 return;
             }
 
+            let familyId = null;
+            const ownerFamily = await sb.from("families").select("id").eq("owner_user_id", me.id).limit(1).maybeSingle();
+            if (!ownerFamily.error && ownerFamily.data?.id) familyId = ownerFamily.data.id;
+            if (!familyId) {
+                const memberFamily = await sb.from("family_members").select("family_id")
+                    .eq("auth_user_id", me.id).eq("status", "active").limit(1).maybeSingle();
+                if (!memberFamily.error && memberFamily.data?.family_id) familyId = memberFamily.data.family_id;
+            }
+
             const batchResult = await sb.from("expense_import_batches").insert({
-                user_id: me.id, source: "imazing_csv", device_id: "Windows / iMazing CSV",
+                user_id: me.id, family_id: familyId, source: "imazing_csv", device_id: "Windows / iMazing CSV",
                 total_messages: records.length, status: "processing"
             }).select("id").single();
             if (batchResult.error) throw batchResult.error;
@@ -270,6 +279,7 @@ function exImazingSmsImportBox(canEdit) {
             for (const item of fresh) {
                 payload.push({
                     user_id: me.id,
+                    family_id: familyId,
                     transaction_date: item.date,
                     transaction_type: item.selectedType,
                     amount: item.amount,
