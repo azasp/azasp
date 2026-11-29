@@ -17,12 +17,13 @@ struct ImportBankMessageIntent: AppIntent {
     @Parameter(title: "Received At", description: "The original date and time of the message.")
     var receivedAt: Date
 
+    @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let trimmed = messageText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw AppIntentImportError.emptyMessage }
 
         let message = IncomingSMS(sender: sender, body: trimmed, receivedAt: receivedAt)
-        try SharedMessageInbox.append(message)
+        try LocalSMSStore.enqueue(message)
         let parsed = IndiaBankSmsParser.parse(trimmed)
         let resultText = parsed.eventKind == "unclassified"
             ? "Message saved locally. No transaction was detected, so it will not be uploaded."
