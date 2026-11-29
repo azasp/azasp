@@ -4,73 +4,70 @@ A native SwiftUI companion for importing bank SMS into the existing MyTracker Su
 
 ## What it does
 
-- iOS 26+ SwiftUI app with local SwiftData message history.
+- iOS 26+ SwiftUI app with a local SwiftData message history.
 - App Intents exposed to Apple Shortcuts: **Queue SMS** and **Sync SMS**.
-- iOS App Group queue lets Shortcuts store messages without opening the app.
-- iOS Keychain stores the device credential returned by the existing one-time pairing endpoint.
-- Reuses the deployed device-enrollment and sms-import Supabase Edge Functions.
+- App Intents write directly to the app's SwiftData store. No App Group entitlement is required.
+- iOS Keychain stores the device credential returned by the one-time pairing endpoint.
+- Reuses the deployed `device-enrollment` and `sms-import` Supabase Edge Functions.
 - Sends batches of up to 250 classified messages per request.
 - Keeps unclassified SMS bodies on-device; they are not uploaded.
 - Exports local message history to CSV.
 
-## Important iOS limitation
+## iOS and Messages permissions
 
-Third-party iOS apps do not have general-purpose direct access to the Messages database. MyTracker uses Shortcuts as the user-authorized bridge:
+Third-party iOS apps do not have general-purpose direct access to the Messages database. MyTracker uses Apple's user-authorized Shortcuts actions as the bridge:
 
-- Historical import uses the Messages **Find Messages** action available in iOS 26+ Shortcuts.
+- Historical import uses the Messages **Find Message** action available in iOS 26+ Shortcuts.
 - New-message import uses a Shortcuts **Message** personal automation.
-- The app's App Intents queue and synchronize messages; they do not bypass Apple's Messages permission prompts.
+- The **Queue SMS** App Intent saves each message directly into the same SwiftData store shown by the app.
+- The **Sync SMS** App Intent checks device approval and uploads recognized alerts.
 
-Apple's Message automation trigger supports sender and message-content conditions. Apple documents that communication trigger here: https://support.apple.com/guide/shortcuts/apdd711f9dff/ios. Shortcuts can require explicit data access permission and can allow large-data sharing in Settings > Apps > Shortcuts > Advanced.
+The app does not read Messages on its own or bypass Apple's permission prompts. Restrict automations to bank sender IDs or suitable message-content filters.
 
-## Configure the Xcode project
+## Build and sign
 
-1. Open MyTrackerCompanion.xcodeproj in Xcode 26 or later.
-2. Copy Config/Secrets.example.xcconfig to Config/Secrets.xcconfig. The example already contains this MyTracker project's HTTPS URL and **publishable** key. Do not add a service_role key or any Supabase secret to this file.
-3. In Apple Developer > Certificates, Identifiers & Profiles, register the App ID com.azasp.mytracker.companion (or change the bundle identifier in Config/Base.xcconfig).
-4. Register the App Group group.com.azasp.mytracker. If you change it, update both MyTracker.entitlements and Config/Base.xcconfig.
-5. In Xcode, choose your Apple Development Team under Signing & Capabilities. Ensure the App Groups capability contains the registered group.
-6. Build and run on an iPhone running iOS 26 or later. The simulator is useful for UI tests, but real Messages and Shortcuts imports must be tested on a physical iPhone.
+1. Open `MyTrackerCompanion.xcodeproj` in Xcode 26 or later on a Mac.
+2. Copy `Config/Secrets.example.xcconfig` to `Config/Secrets.xcconfig`. The example contains the project's HTTPS URL and **publishable** key. Do not add a Supabase service-role key or secret key.
+3. Select your Apple Account's Personal Team in Xcode Signing & Capabilities.
+4. Build for a connected iPhone or archive for your own development use.
 
-The App Group entitlement must be registered for the same Apple Developer Team used to sign the app. The publishable Supabase key is intended for client applications and is protected by the existing Edge Function's pairing and device-approval checks.
+No App Group, shared keychain group, paid Apple Developer membership, or App Store Connect record is required for the personal sideload route. Free-account provisioning is temporary and must be refreshed periodically. TestFlight distribution still requires paid Apple Developer Program membership.
 
-## Pair the iPhone
+## Install on Windows using AltStore
 
-1. Open the MyTracker web app and go to the Family Devices / device management area.
+The repository's GitHub Actions workflow creates an **unsigned device IPA** artifact. It is not ready to install directly: AltStore/AltServer must sign it with your own Apple Account.
+
+1. Download `MyTrackerCompanion-unsigned.ipa` from the latest successful **iOS Companion Build** workflow run.
+2. Install AltStore Classic on your iPhone using the official Windows guide: https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows
+3. Keep AltServer running on your Windows PC. Connect the iPhone by USB for initial setup, and trust the computer if prompted.
+4. Open AltStore on the iPhone, go to **My Apps**, tap **+**, and select the downloaded IPA (transfer it to the iPhone first, for example through iCloud Drive or Files).
+5. Allow AltStore to sign and install the app with your free Apple Account. Enable Developer Mode if iOS requests it, then trust the developer profile in iPhone Settings if prompted.
+6. Refresh the app from AltStore before its seven-day signing period expires. AltServer and AltStore need to be able to communicate for refreshes.
+
+AltStore installation depends on Apple's current free-account signing limits and may require refreshing the app every seven days. This route is for personal use, not public distribution. Never share your Apple Account password or a signing certificate.
+
+## Pair this iPhone
+
+1. Open the MyTracker web app and go to Family Devices / device management.
 2. Create a one-time iPhone pairing code.
 3. In MyTracker Companion > Setup, enter the code and tap **Pair iPhone**.
 4. The device is registered as pending approval. An administrator must approve it in the MyTracker web app.
 5. Return to the app and tap **Refresh approval status**. It should show Approved.
 
-The app stores the device secret in Keychain with device-only accessibility. It never writes that secret to the SMS queue or CSV export.
+The app stores the device secret in Keychain with device-only accessibility. It never writes that secret to the SMS export.
 
 ## Sync behavior
 
-- Shortcuts calls **Queue SMS** to append the message to the App Group inbox.
-- Shortcuts calls **Sync SMS** after the loop or after a new-message trigger. That action checks the device approval state and uploads recognized alerts in batches.
-- If the phone is not approved or the network is unavailable, messages remain queued locally for a later retry.
-- When the app is opened, it imports the shared queue into SwiftData and attempts to sync any remaining recognized transactions.
-- The existing Supabase sms-import function parses the message body transiently, stores event metadata and creates transaction records; it returns message_bodies_stored: false. Raw message bodies remain in local SwiftData.
+- Shortcuts calls **Queue SMS** for each selected or newly received bank message.
+- The App Intent saves it immediately to the local SwiftData store; the app does not have to be open.
+- Shortcuts calls **Sync SMS** after a historical batch or new-message trigger.
+- If the phone is not approved or the network is unavailable, messages remain pending locally for a later sync.
+- The existing Supabase `sms-import` function parses message bodies transiently and stores transaction/event metadata, not original message bodies.
 
-## Build locally
+## Shortcuts instructions
 
-~~~bash
-cd ios/MyTrackerCompanion
-cp Config/Secrets.example.xcconfig Config/Secrets.xcconfig
-open MyTrackerCompanion.xcodeproj
-~~~
+See [Shortcuts setup](Shortcuts/SETUP.md) for history import and automatic new-message automation.
 
-To build the simulator target from a Mac:
+## Security notes
 
-~~~bash
-xcodebuild -project MyTrackerCompanion.xcodeproj \
-  -scheme MyTrackerCompanion \
-  -destination 'generic/platform=iOS Simulator' \
-  CODE_SIGNING_ALLOWED=NO build
-~~~
-
-## TestFlight
-
-TestFlight distribution cannot be completed from this repository alone. It requires an Apple Developer Program team, a registered App ID and App Group, App Store Connect access, a signing profile, and a release archive. After these are configured in Xcode, choose **Product > Archive**, then distribute the archive to App Store Connect / TestFlight.
-
-Before App Store Connect upload, add a 1024×1024 app icon asset and complete the App Store privacy details. No IPA or TestFlight build is claimed by this source-only change.
+The Supabase publishable key is intended for client applications. The device secret is issued by the existing pairing endpoint and stored in iOS Keychain. Do not use a Supabase service-role key in the iOS app, a Shortcut, or the repository.
