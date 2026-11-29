@@ -6,6 +6,7 @@ struct IncomingSMS: Codable, Identifiable, Hashable {
     var body: String
     var receivedAt: Date
     var source: String
+    var syncState: String
 
     var id: String { fingerprint }
 
@@ -17,11 +18,12 @@ struct IncomingSMS: Codable, Identifiable, Hashable {
         return digest.map { String(format: "%02x", $0) }.joined()
     }
 
-    init(sender: String, body: String, receivedAt: Date, source: String = "ios_shortcuts") {
+    init(sender: String, body: String, receivedAt: Date, source: String = "ios_shortcuts", syncState: String = "pending") {
         self.sender = String(sender.prefix(120))
         self.body = String(body.prefix(4_000))
         self.receivedAt = receivedAt
         self.source = source
+        self.syncState = syncState
     }
 
     var serverPayload: [String: Any] {
