@@ -42,8 +42,8 @@ struct MyTrackerAppShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: ImportBankMessageIntent(),
             phrases: [
-                "Queue this SMS in \\(.applicationName)",
-                "Import a bank message into \\(.applicationName)"
+                "Queue this SMS in \(.applicationName)",
+                "Import a bank message into \(.applicationName)"
             ],
             shortTitle: "Queue SMS",
             systemImageName: "tray.and.arrow.down"
@@ -52,8 +52,8 @@ struct MyTrackerAppShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: SyncPendingMessagesIntent(),
             phrases: [
-                "Sync pending messages to \\(.applicationName)",
-                "Sync bank SMS with \\(.applicationName)"
+                "Sync pending messages to \(.applicationName)",
+                "Sync bank SMS with \(.applicationName)"
             ],
             shortTitle: "Sync SMS",
             systemImageName: "arrow.triangle.2.circlepath"
