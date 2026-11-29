@@ -160,11 +160,18 @@ async function exSha256(value) {
     const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
     return Array.from(new Uint8Array(digest)).map(x => x.toString(16).padStart(2, "0")).join("");
 }
-function exImazingDeviceLabel(slot) {
-    return ({
-        iphone_1: "iMazing CSV · iPhone 1",
-        iphone_2: "iMazing CSV · iPhone 2"
-    })[slot] || "";
+function exImazingRegisteredDevices(devices) {
+    return Array.isArray(devices)
+        ? devices.filter(device => device && typeof device.id === "string" && device.id &&
+            typeof device.device_identifier === "string" && device.device_identifier.trim())
+        : [];
+}
+function exImazingDeviceOptionLabel(device) {
+    const deviceTypes = { iphone: "iPhone", ipad: "iPad", android: "Android", tablet: "Tablet", other: "Other" };
+    const titleCase = value => String(value || "").replace(/_/g, " ")
+        .replace(/\b\w/g, character => character.toUpperCase());
+    return [device.device_identifier, deviceTypes[device.device_type] || titleCase(device.device_type), titleCase(device.status)]
+        .filter(Boolean).join(" · ");
 }
 function exImazingSmsImportBox(canEdit) {
     const box = el("div", "card"); box.style.marginTop = "12px";
@@ -174,22 +181,68 @@ function exImazingSmsImportBox(canEdit) {
     help.style.marginTop = "5px"; box.append(help);
     if (!canEdit) { box.append(el("div", "sub", "Only administrators and parents can import transactions.")); return box }
     const deviceSelect = el("select");
-    [["", "Select source iPhone…"], ["iphone_1", "iPhone 1"], ["iphone_2", "iPhone 2"]].forEach(([value, label]) => {
-        const option = el("option", null, label); option.value = value; deviceSelect.append(option);
-    });
+    const devicePlaceholder = el("option", null, "Loading registered devices…");
+    devicePlaceholder.value = ""; deviceSelect.append(devicePlaceholder);
+    deviceSelect.disabled = true;
     deviceSelect.style.width = "100%"; deviceSelect.style.marginTop = "6px";
-    deviceSelect.setAttribute("aria-label", "Select the iPhone from which the CSV was exported");
-    box.append(el("div", "sub", "Which iPhone did you export this CSV from?"));
+    deviceSelect.setAttribute("aria-label", "Select the registered device from which the CSV was exported");
+    box.append(el("div", "sub", "Which registered device did you export this CSV from?"));
     box.append(deviceSelect);
-    const deviceNote = el("div", "sub", "Use the same iPhone 1 / iPhone 2 choice every time you export from that phone. The selection is saved with the import and its transactions.");
+    const deviceNote = el("div", "sub", "This list is loaded from Family & devices. The selected device's actual ID and name are saved with the import.");
     deviceNote.style.marginTop = "4px"; box.append(deviceNote);
+    const deviceStatus = el("div", "sub", "Loading your registered devices…");
+    deviceStatus.style.marginTop = "4px"; box.append(deviceStatus);
     const file = el("input"); file.type = "file"; file.accept = ".csv,text/csv"; file.style.width = "100%"; file.style.marginTop = "10px";
     file.setAttribute("aria-label", "Choose iMazing SMS CSV file");
     const status = el("div", "sub", "No file selected."); status.style.marginTop = "8px";
     const summary = el("div", "sub"); summary.style.marginTop = "8px";
     const preview = el("div"); preview.style.marginTop = "8px";
     const importButton = el("button", "add", "Import selected transactions"); importButton.disabled = true; importButton.style.marginTop = "10px";
-    let records = [], fileName = "";
+    let records = [], fileName = "", familyId = null, registeredDevices = [];
+    async function loadRegisteredDevices() {
+        try {
+            const ownerFamily = await sb.from("families").select("id")
+                .eq("owner_user_id", me.id).limit(1).maybeSingle();
+            if (ownerFamily.error) throw ownerFamily.error;
+            familyId = ownerFamily.data?.id || null;
+            if (!familyId) {
+                const memberFamily = await sb.from("family_members").select("family_id")
+                    .eq("auth_user_id", me.id).eq("status", "active")
+                    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+                if (memberFamily.error) throw memberFamily.error;
+                familyId = memberFamily.data?.family_id || null;
+            }
+            if (!familyId) {
+                deviceStatus.textContent = "No family workspace is linked to this account. Create or join one and register a device under Family & devices.";
+                deviceSelect.disabled = true;
+                return;
+            }
+            const result = await sb.from("family_devices")
+                .select("id,device_identifier,device_type,status")
+                .eq("family_id", familyId)
+                .order("created_at", { ascending: false });
+            if (result.error) throw result.error;
+            registeredDevices = exImazingRegisteredDevices(result.data || []);
+            deviceSelect.textContent = "";
+            const placeholder = el("option", null, registeredDevices.length
+                ? "Select source device…" : "No registered devices found");
+            placeholder.value = ""; deviceSelect.append(placeholder);
+            registeredDevices.forEach(device => {
+                const option = el("option", null, exImazingDeviceOptionLabel(device));
+                option.value = device.id;
+                deviceSelect.append(option);
+            });
+            deviceSelect.disabled = registeredDevices.length === 0;
+            deviceStatus.textContent = registeredDevices.length
+                ? registeredDevices.length + " registered device" + (registeredDevices.length === 1 ? "" : "s") +
+                    " available. Device status is shown beside each name."
+                : "No devices are registered yet. Add one under MyTracker → Family & devices.";
+            renderPreview();
+        } catch (error) {
+            deviceStatus.textContent = "Could not load registered devices: " + (error.message || "Unknown error");
+            deviceSelect.disabled = true;
+        }
+    }
     function counts() {
         const recognized = records.filter(x => x.date && (x.selectedType === "expense" || x.selectedType === "income")).length;
         const needsReview = records.filter(x => x.date && x.eventKind === "needs_review").length;
@@ -248,8 +301,10 @@ function exImazingSmsImportBox(canEdit) {
         if (busy || !records.length) return;
         const selected = records.filter(x => x.date && (x.selectedType === "expense" || x.selectedType === "income") && x.selected !== false);
         if (!selected.length) { msg("Choose at least one recognized debit or credit to import."); return }
-        const deviceLabel = exImazingDeviceLabel(deviceSelect.value);
-        if (!deviceLabel) { msg("Select whether this CSV came from iPhone 1 or iPhone 2."); return }
+        const sourceDevice = registeredDevices.find(device => device.id === deviceSelect.value);
+        if (!sourceDevice) { msg("Select a registered source device before importing."); return }
+        if (!familyId) { msg("Your family workspace could not be identified. Reload MyTracker and try again."); return }
+        const deviceLabel = sourceDevice.device_identifier;
         busy = true; importButton.disabled = true; status.textContent = "Checking existing imports…"; msg("Preparing iMazing SMS import…");
         let batchId = null, imported = 0;
         try {
@@ -278,17 +333,9 @@ function exImazingSmsImportBox(canEdit) {
                 return;
             }
 
-            let familyId = null;
-            const ownerFamily = await sb.from("families").select("id").eq("owner_user_id", me.id).limit(1).maybeSingle();
-            if (!ownerFamily.error && ownerFamily.data?.id) familyId = ownerFamily.data.id;
-            if (!familyId) {
-                const memberFamily = await sb.from("family_members").select("family_id")
-                    .eq("auth_user_id", me.id).eq("status", "active").limit(1).maybeSingle();
-                if (!memberFamily.error && memberFamily.data?.family_id) familyId = memberFamily.data.family_id;
-            }
-
             const batchResult = await sb.from("expense_import_batches").insert({
-                user_id: me.id, family_id: familyId, source: "imazing_csv", device_id: deviceLabel,
+                user_id: me.id, family_id: familyId, source_family_device_id: sourceDevice.id,
+                source: "imazing_csv", device_id: deviceLabel,
                 total_messages: records.length, status: "processing"
             }).select("id").single();
             if (batchResult.error) throw batchResult.error;
@@ -311,6 +358,7 @@ function exImazingSmsImportBox(canEdit) {
                     payment_method: item.paymentMethod,
                     source_app: "iMazing SMS",
                     source_device_id: deviceLabel,
+                    source_family_device_id: sourceDevice.id,
                     source_sender: item.sender,
                     original_message_date: item.timestamp,
                     import_batch_id: batchId,
@@ -344,6 +392,7 @@ function exImazingSmsImportBox(canEdit) {
         function freshCountSafe() { return Math.max(0, selected.length - imported) }
     };
     box.append(file, status, summary, preview, importButton);
+    loadRegisteredDevices();
     return box;
 }
 

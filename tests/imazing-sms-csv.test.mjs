@@ -7,7 +7,7 @@ const source = await readFile(new URL("../assets/js/modules/expenses.js", import
 const sandbox = {};
 sandbox.globalThis = sandbox;
 vm.runInNewContext(
-  source + "\nglobalThis.__imazingTest = { exParseImazingCSV, exImazingRecord, exParseImazingBankMessage, exImazingDeviceLabel };",
+  source + "\nglobalThis.__imazingTest = { exParseImazingCSV, exImazingRecord, exParseImazingBankMessage, exImazingRegisteredDevices, exImazingDeviceOptionLabel };",
   sandbox,
   { filename: "expenses.js" }
 );
@@ -64,9 +64,26 @@ test("excludes messages sent from the iPhone", () => {
 });
 
 
-test("maps each selected iPhone to a stable, readable import device label", () => {
-  assert.equal(parser.exImazingDeviceLabel("iphone_1"), "iMazing CSV · iPhone 1");
-  assert.equal(parser.exImazingDeviceLabel("iphone_2"), "iMazing CSV · iPhone 2");
-  assert.equal(parser.exImazingDeviceLabel(""), "");
-  assert.equal(parser.exImazingDeviceLabel("unknown"), "");
+test("builds import options from any number of registered devices, not fixed iPhone slots", () => {
+  const devices = parser.exImazingRegisteredDevices([
+    { id: "device-1", device_identifier: "Personal iPhone", device_type: "iphone", status: "approved" },
+    { id: "device-2", device_identifier: "Family iPad", device_type: "ipad", status: "pending_approval" },
+    { id: "device-3", device_identifier: "Android Backup", device_type: "android", status: "suspended" },
+    { device_identifier: "Invalid row", device_type: "iphone", status: "approved" },
+    null
+  ]);
+  assert.equal(devices.length, 3);
+  assert.deepEqual(
+    devices.map(parser.exImazingDeviceOptionLabel),
+    [
+      "Personal iPhone · iPhone · Approved",
+      "Family iPad · iPad · Pending Approval",
+      "Android Backup · Android · Suspended"
+    ]
+  );
+});
+
+test("returns an empty device list when no family devices are registered", () => {
+  assert.equal(parser.exImazingRegisteredDevices([]).length, 0);
+  assert.equal(parser.exImazingRegisteredDevices(null).length, 0);
 });
