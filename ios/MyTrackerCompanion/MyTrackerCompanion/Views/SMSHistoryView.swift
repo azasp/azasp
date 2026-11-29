@@ -48,8 +48,7 @@ struct SMSHistoryView: View {
                                     Text(amount, format: .currency(code: "INR"))
                                 }
                                 Spacer()
-                                Label(record.syncState == "synced" ? "Synced" : "Pending",
-                                      systemImage: record.syncState == "synced" ? "checkmark.icloud" : "clock")
+                                Label(syncStatusTitle(record.syncState), systemImage: syncStatusSymbol(record.syncState))
                                     .foregroundStyle(record.syncState == "synced" ? .green : .secondary)
                             }
                             .font(.caption)
@@ -77,7 +76,7 @@ struct SMSHistoryView: View {
                 record.receivedAt.ISO8601Format(),
                 record.sender,
                 record.eventKind,
-                record.amount.map(String.init) ?? "",
+                record.amount.map { String($0) } ?? "",
                 record.merchant ?? "",
                 record.syncState,
                 record.body
@@ -86,6 +85,22 @@ struct SMSHistoryView: View {
         let header = "received_at,sender,event_kind,amount,merchant,sync_state,message_body"
         exportDocument = CSVExportDocument(text: ([header] + rows).joined(separator: "\n"))
         isExporting = true
+    }
+
+    private func syncStatusTitle(_ value: String) -> String {
+        switch value {
+        case "synced": return "Synced"
+        case "local_only": return "Local only"
+        default: return "Pending"
+        }
+    }
+
+    private func syncStatusSymbol(_ value: String) -> String {
+        switch value {
+        case "synced": return "checkmark.icloud"
+        case "local_only": return "iphone"
+        default: return "clock"
+        }
     }
 
     private func csvEscape(_ value: String) -> String {
