@@ -38,10 +38,300 @@ function exDate(v) {
     if (m) { let y = +m[3]; if (y < 100) y += 2000; return new Date(y, +m[2] - 1, +m[1]).toISOString().slice(0, 10) }
     return exToday();
 }
+
+function exCsvDelimiter(text) {
+    const first = []; let quoted = false, counts = { ",": 0, ";": 0, "\t": 0 };
+    for (let i = 0; i < text.length; i++) {
+        const c = text[i], n = text[i + 1];
+        if (c === '"' && quoted && n === '"') { i++; continue }
+        if (c === '"') { quoted = !quoted; continue }
+        if (!quoted && (c === "\n" || c === "\r")) break;
+        if (!quoted && Object.prototype.hasOwnProperty.call(counts, c)) counts[c]++;
+    }
+    return Object.entries(counts).sort((a, b) => b[1] - a[1])[0][1] > 0
+        ? Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0]
+        : ",";
+}
+function exParseImazingCSV(text) {
+    text = String(text || "").replace(/^\uFEFF/, "");
+    const delimiter = exCsvDelimiter(text);
+    const table = []; let row = [], field = "", quoted = false;
+    for (let i = 0; i < text.length; i++) {
+        const c = text[i], n = text[i + 1];
+        if (c === '"' && quoted && n === '"') { field += '"'; i++ }
+        else if (c === '"') quoted = !quoted;
+        else if (c === delimiter && !quoted) { row.push(field); field = "" }
+        else if ((c === "\n" || c === "\r") && !quoted) {
+            if (c === "\r" && n === "\n") i++;
+            row.push(field);
+            if (row.some(v => String(v).trim())) table.push(row);
+            row = []; field = "";
+        } else field += c;
+    }
+    if (quoted) throw new Error("The CSV has an unfinished quoted field. Re-export it from iMazing with a header row.");
+    row.push(field);
+    if (row.some(v => String(v).trim())) table.push(row);
+    if (table.length < 2) throw new Error("No message rows found. Export iMazing as CSV with the header row enabled.");
+    const headers = table.shift().map(v => String(v).trim().toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, ""));
+    if (!headers.some(h => ["text", "message", "body", "content", "message_text", "sms_text"].includes(h))) {
+        throw new Error("This does not look like an iMazing Messages CSV: a Text/Message column was not found.");
+    }
+    return table.map(values => {
+        const obj = {};
+        headers.forEach((h, i) => { if (h) obj[h] = String(values[i] == null ? "" : values[i]).trim() });
+        return obj;
+    });
+}
+function exParseImazingDate(value) {
+    const v = String(value || "").trim();
+    if (!v) return null;
+    const iso = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s].*)?$/);
+    if (iso) {
+        const year = Number(iso[1]), month = Number(iso[2]), day = Number(iso[3]);
+        const parsed = new Date(v);
+        if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+            return { date: year + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0"), timestamp: isNaN(parsed) ? new Date(Date.UTC(year, month - 1, day)).toISOString() : parsed.toISOString() };
+        }
+    }
+    const local = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})(?:[,\sT]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?)?/i);
+    if (local) {
+        const first = Number(local[1]), second = Number(local[2]);
+        let day = first, month = second;
+        if (first > 12) { day = first; month = second }
+        else if (second > 12) { month = first; day = second }
+        // Ambiguous numeric dates are interpreted day-first, matching the Indian locale.
+        let year = Number(local[3]); if (year < 100) year += 2000;
+        let hour = Number(local[4] || 0), minute = Number(local[5] || 0), secondValue = Number(local[6] || 0);
+        const meridiem = String(local[7] || "").toUpperCase();
+        if (meridiem === "PM" && hour < 12) hour += 12;
+        if (meridiem === "AM" && hour === 12) hour = 0;
+        if (month >= 1 && month <= 12 && day >= 1 && day <= 31 && hour <= 23 && minute <= 59 && secondValue <= 59) {
+            const date = year + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+            return { date, timestamp: new Date(year, month - 1, day, hour, minute, secondValue).toISOString() };
+        }
+    }
+    const parsed = new Date(v);
+    if (isNaN(parsed)) return null;
+    return { date: parsed.toISOString().slice(0, 10), timestamp: parsed.toISOString() };
+}
+function exParseImazingBankMessage(body) {
+    const amountMatch = body.match(/(?:INR|RS\.?|₹)\s*([0-9][0-9,]*(?:\.\d{1,2})?)/i)
+        || body.match(/([0-9][0-9,]*\.\d{2})\s*(?:INR|RS\.?)/i);
+    const amount = amountMatch ? Number(amountMatch[1].replace(/,/g, "")) : null;
+    const cardContext = /credit\s*card|card\s*(?:account|payment|bill)/i.test(body);
+    const processor = /billdesk|payment\s+(?:has\s+been\s+)?successfully\s+processed|expected\s+to\s+be\s+credited\s+to\s+your\s+credit\s+card/i.test(body);
+    const cardCredited = /credited\s+to\s+your\s+credit\s+card|credit\s*card.{0,35}(?:credited|payment\s+received)/i.test(body);
+    let eventKind = "unclassified";
+    if (cardContext && (cardCredited || processor)) eventKind = "card_payment";
+    else if (/billdesk/i.test(body) && /\b(?:debited|paid|sent|upi)\b/i.test(body)) eventKind = "card_payment";
+    else if (amount > 0 && /\b(?:debited|spent|purchase|paid|sent|withdrawn|charged|deducted)\b/i.test(body)) eventKind = "expense_debit";
+    else if (amount > 0 && /\b(?:credited|received|deposited|refund(?:ed)?)\b/i.test(body)) eventKind = "income_credit";
+    else if (amount > 0) eventKind = "needs_review";
+    const merchant = body.match(/\b(?:at|to)\s+([A-Z0-9][A-Z0-9 .&'-]{1,35})/i)?.[1]?.trim() || null;
+    const paymentMethod = /\bUPI\b/i.test(body) ? "UPI"
+        : /\bIMPS\b/i.test(body) ? "IMPS"
+        : /\bNEFT\b/i.test(body) ? "NEFT"
+        : /\bRTGS\b/i.test(body) ? "RTGS"
+        : /\bATM\b/i.test(body) ? "ATM"
+        : /\bPOS\b/i.test(body) ? "Card / POS" : null;
+    return { amount: Number.isFinite(amount) && amount > 0 ? amount : null, eventKind, merchant, paymentMethod };
+}
+function exImazingRecord(o, index) {
+    const body = exPick(o, ["text", "message", "body", "content", "message_text", "sms_text"]).trim();
+    if (!body) return null;
+    const sender = exPick(o, ["sender_contact_details", "sender_contact", "sender_phone", "sender", "sender_name", "from", "phone_number", "contact"]);
+    const chat = exPick(o, ["chat_session", "chat_session_name", "chat_name", "conversation", "thread", "contact_name"]);
+    const dateRaw = exPick(o, ["sent_date", "date", "date_time", "datetime", "message_date", "timestamp", "received_date"]);
+    const date = exParseImazingDate(dateRaw);
+    const direction = exPick(o, ["direction", "message_direction", "sent_received", "from_me", "is_from_me"]).toLowerCase();
+    const senderIsMe = /^(you|me|self|outgoing|sent|true|1)$/.test(sender.toLowerCase()) || /outgoing|sent|true/.test(direction);
+    const parsed = exParseImazingBankMessage(body);
+    return {
+        index, body, sender: sender || chat || "Unknown sender", chat, date: date?.date || "",
+        timestamp: date?.timestamp || "", eventKind: senderIsMe ? "outgoing" : parsed.eventKind,
+        amount: parsed.amount, merchant: parsed.merchant, paymentMethod: parsed.paymentMethod,
+        serviceType: exPick(o, ["service_type", "message_type"]), selectedType: senderIsMe || !date ? "" :
+            (parsed.eventKind === "expense_debit" ? "expense" : parsed.eventKind === "income_credit" ? "income" : "")
+    };
+}
+async function exSha256(value) {
+    if (!globalThis.crypto?.subtle) throw new Error("Secure SHA-256 hashing is unavailable. Open MyTracker over HTTPS and try again.");
+    const bytes = new TextEncoder().encode(value);
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(digest)).map(x => x.toString(16).padStart(2, "0")).join("");
+}
+function exImazingSmsImportBox(canEdit) {
+    const box = el("div", "card"); box.style.marginTop = "12px";
+    box.append(el("b", null, "📥 Import SMS history from iMazing"));
+    box.append(el("div", "sub", "Select an iMazing Messages CSV export. The file is parsed in this browser; original SMS text is not saved to Supabase."));
+    const help = el("div", "sub", "In iMazing: Messages → Export → Excel or CSV. Keep Include header row and Include chat session name enabled. The importer accepts comma, tab and semicolon delimiters.");
+    help.style.marginTop = "5px"; box.append(help);
+    if (!canEdit) { box.append(el("div", "sub", "Only administrators and parents can import transactions.")); return box }
+    const file = el("input"); file.type = "file"; file.accept = ".csv,text/csv"; file.style.width = "100%"; file.style.marginTop = "10px";
+    file.setAttribute("aria-label", "Choose iMazing SMS CSV file");
+    const status = el("div", "sub", "No file selected."); status.style.marginTop = "8px";
+    const summary = el("div", "sub"); summary.style.marginTop = "8px";
+    const preview = el("div"); preview.style.marginTop = "8px";
+    const importButton = el("button", "add", "Import selected transactions"); importButton.disabled = true; importButton.style.marginTop = "10px";
+    let records = [], fileName = "";
+    function counts() {
+        const recognized = records.filter(x => x.date && (x.selectedType === "expense" || x.selectedType === "income")).length;
+        const needsReview = records.filter(x => x.date && x.eventKind === "needs_review").length;
+        const cardPayments = records.filter(x => x.eventKind === "card_payment").length;
+        const outgoing = records.filter(x => x.eventKind === "outgoing").length;
+        return { recognized, needsReview, cardPayments, outgoing };
+    }
+    function renderPreview() {
+        preview.textContent = "";
+        const c = counts();
+        summary.textContent = records.length + " message rows · " + c.recognized + " detected transactions selected · " + c.needsReview + " need direction review · " + c.cardPayments + " card-payment notices excluded · " + c.outgoing + " outgoing messages excluded.";
+        const shown = records.slice(0, 20);
+        shown.forEach(item => {
+            const row = el("div"); row.style.cssText = "display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)";
+            const left = el("div"); left.style.cssText = "flex:1;min-width:0";
+            const title = item.date + " · " + item.sender + (item.amount ? " · " + exMoney(item.amount) : "");
+            left.append(el("div", null, title), el("div", "sub", !item.date ? "Missing message date/time — excluded" : item.eventKind === "expense_debit" ? "Expense / debit" : item.eventKind === "income_credit" ? "Income / credit" : item.eventKind === "needs_review" ? "Amount found — choose direction" : item.eventKind === "card_payment" ? "Card payment / bill notice — excluded to avoid double counting" : item.eventKind === "outgoing" ? "Sent from this iPhone — excluded" : "Not recognized as a transaction"));
+            const snippet = item.body.length > 105 ? item.body.slice(0, 102) + "…" : item.body;
+            left.append(el("div", "sub", snippet));
+            if (item.eventKind === "needs_review" && item.date) {
+                const choice = el("select"); choice.style.cssText = "flex:0 0 118px;width:118px";
+                [["", "Skip"], ["expense", "Expense"], ["income", "Income"]].forEach(([value, label]) => { const option = el("option", null, label); option.value = value; choice.append(option) });
+                choice.value = item.selectedType || "";
+                choice.onchange = () => { item.selectedType = choice.value; renderPreview() };
+                row.append(left, choice);
+            } else if (item.selectedType) {
+                const tick = el("input"); tick.type = "checkbox"; tick.checked = item.selected !== false; tick.style.cssText = "flex:none;width:22px;height:22px";
+                tick.setAttribute("aria-label", "Include message from " + item.sender);
+                tick.onchange = () => { item.selected = tick.checked; importButton.disabled = counts().recognized < 1 };
+                row.append(left, tick);
+            } else row.append(left);
+            preview.append(row);
+        });
+        if (records.length > shown.length) {
+            const note = el("div", "sub", "Showing the first " + shown.length + " messages. All clearly classified debit and credit messages are selected by default; unclassified messages are not imported.");
+            note.style.marginTop = "6px"; preview.append(note);
+        }
+        importButton.disabled = c.recognized < 1;
+    }
+    file.onchange = async () => {
+        records = []; fileName = ""; importButton.disabled = true; preview.textContent = ""; summary.textContent = "";
+        const selected = file.files && file.files[0]; if (!selected) { status.textContent = "No file selected."; return }
+        if (selected.size > 25 * 1024 * 1024) { status.textContent = "File is larger than 25 MB. Export smaller date ranges from iMazing."; file.value = ""; return }
+        status.textContent = "Reading " + selected.name + "…";
+        try {
+            const rows = exParseImazingCSV(await selected.text());
+            if (rows.length > 100000) throw new Error("The file contains more than 100,000 messages. Export smaller date ranges from iMazing.");
+            records = rows.map(exImazingRecord).filter(Boolean);
+            fileName = selected.name;
+            status.textContent = "Loaded " + records.length + " messages from " + selected.name + ". No message content has been uploaded.";
+            renderPreview();
+        } catch (error) { status.textContent = "Could not read this CSV: " + error.message; records = [] }
+    };
+    importButton.onclick = async () => {
+        if (busy || !records.length) return;
+        const selected = records.filter(x => x.date && (x.selectedType === "expense" || x.selectedType === "income") && x.selected !== false);
+        if (!selected.length) { msg("Choose at least one recognized debit or credit to import."); return }
+        busy = true; importButton.disabled = true; status.textContent = "Checking existing imports…"; msg("Preparing iMazing SMS import…");
+        let batchId = null, imported = 0;
+        try {
+            const keyed = new Map();
+            for (const item of selected) {
+                // Match the hash used by the iPhone sms-import function so a message
+                // already imported from the native companion is not imported again.
+                const messageHash = await exSha256(item.body.trim());
+                if (!keyed.has(messageHash)) keyed.set(messageHash, { ...item, messageHash });
+            }
+            const candidates = Array.from(keyed.values());
+            const allHashes = candidates.map(x => x.messageHash);
+            const existing = new Set();
+            for (let start = 0; start < allHashes.length; start += 100) {
+                const chunk = allHashes.slice(start, start + 100);
+                const { data, error } = await sb.from("expenses").select("source_message_hash,import_hash")
+                    .in("source_message_hash", chunk);
+                if (error) throw error;
+                (data || []).forEach(x => { if (x.source_message_hash) existing.add(x.source_message_hash); if (x.import_hash) existing.add(String(x.import_hash).replace(/^imazing-sms-/, "")) });
+            }
+            const fresh = candidates.filter(x => !existing.has(x.messageHash));
+            const duplicateCount = candidates.length - fresh.length;
+            if (!fresh.length) {
+                busy = false; importButton.disabled = false; status.textContent = "All selected transactions were already imported.";
+                msg("No new transactions imported. " + duplicateCount + " duplicates were detected.");
+                return;
+            }
+
+            let familyId = null;
+            const ownerFamily = await sb.from("families").select("id").eq("owner_user_id", me.id).limit(1).maybeSingle();
+            if (!ownerFamily.error && ownerFamily.data?.id) familyId = ownerFamily.data.id;
+            if (!familyId) {
+                const memberFamily = await sb.from("family_members").select("family_id")
+                    .eq("auth_user_id", me.id).eq("status", "active").limit(1).maybeSingle();
+                if (!memberFamily.error && memberFamily.data?.family_id) familyId = memberFamily.data.family_id;
+            }
+
+            const batchResult = await sb.from("expense_import_batches").insert({
+                user_id: me.id, family_id: familyId, source: "imazing_csv", device_id: "Windows / iMazing CSV",
+                total_messages: records.length, status: "processing"
+            }).select("id").single();
+            if (batchResult.error) throw batchResult.error;
+            batchId = batchResult.data.id;
+
+            const payload = [];
+            for (const item of fresh) {
+                payload.push({
+                    user_id: me.id,
+                    family_id: familyId,
+                    transaction_date: item.date,
+                    transaction_type: item.selectedType,
+                    amount: item.amount,
+                    currency: "INR",
+                    description: item.merchant || ((item.selectedType === "income" ? "Bank credit" : "Bank debit") + (item.sender ? " · " + item.sender : "")),
+                    original_description: null,
+                    category: "Uncategorised",
+                    merchant: item.merchant,
+                    account: null,
+                    payment_method: item.paymentMethod,
+                    source_app: "iMazing SMS",
+                    source_sender: item.sender,
+                    original_message_date: item.timestamp,
+                    import_batch_id: batchId,
+                    source_message_hash: item.messageHash,
+                    import_hash: "imazing-sms-" + item.messageHash,
+                    raw_data: { parser: "imazing_csv_v1", event_kind: item.eventKind, service_type: item.serviceType || null }
+                });
+            }
+            for (let start = 0; start < payload.length; start += 250) {
+                const chunk = payload.slice(start, start + 250);
+                const { data, error } = await sb.from("expenses").upsert(chunk, {
+                    onConflict: "user_id,import_hash", ignoreDuplicates: true
+                }).select("id");
+                if (error) throw error;
+                imported += (data || []).length;
+            }
+            const batchUpdate = await sb.from("expense_import_batches").update({
+                status: "completed", processed_messages: records.length, imported_transactions: imported,
+                skipped_messages: records.length - imported, failed_messages: 0, completed_at: new Date().toISOString()
+            }).eq("id", batchId);
+            if (batchUpdate.error) throw batchUpdate.error;
+            busy = false; await load(); draw();
+            msg("iMazing import complete: " + imported + " new transactions added; " + duplicateCount + " duplicates ignored. Original SMS text was not stored in Supabase.");
+        } catch (error) {
+            if (batchId) await sb.from("expense_import_batches").update({
+                status: "partial", imported_transactions: imported, failed_messages: Math.max(1, freshCountSafe()), completed_at: new Date().toISOString()
+            }).eq("id", batchId);
+            busy = false; importButton.disabled = false; status.textContent = "Import could not complete. Successfully saved rows are safe to retry; duplicate protection remains enabled.";
+            msg("iMazing CSV import failed: " + (error.message || "Unknown error"));
+        }
+        function freshCountSafe() { return Math.max(0, selected.length - imported) }
+    };
+    box.append(file, status, summary, preview, importButton);
+    return box;
+}
+
 function expensesTab(S, F, L, r) {
     const canEdit = ["admin", "parent"].includes(r);
     if (expenseLoadError) { S.append(el("div", "sub", "Expense data could not load: " + expenseLoadError)); S.append(el("div", "sub", "Check that the consolidated expense SQL migration completed successfully and that the signed-in user owns these rows.")); return }
     const all = exActive();
+    F.append(exImazingSmsImportBox(canEdit));
     if (typeof renderCreditCardReconciliation === "function") renderCreditCardReconciliation(S, canEdit);
     // SMS import status: batch history and devices contributing transactions.
     const smsBox = el("div", "card");
