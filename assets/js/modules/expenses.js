@@ -167,9 +167,10 @@ function exImazingRegisteredDevices(devices) {
         : [];
 }
 function exImazingDeviceOptionLabel(device) {
+    const deviceTypes = { iphone: "iPhone", ipad: "iPad", android: "Android", tablet: "Tablet", other: "Other" };
     const titleCase = value => String(value || "").replace(/_/g, " ")
         .replace(/\b\w/g, character => character.toUpperCase());
-    return [device.device_identifier, titleCase(device.device_type), titleCase(device.status)]
+    return [device.device_identifier, deviceTypes[device.device_type] || titleCase(device.device_type), titleCase(device.status)]
         .filter(Boolean).join(" · ");
 }
 function exImazingSmsImportBox(canEdit) {
