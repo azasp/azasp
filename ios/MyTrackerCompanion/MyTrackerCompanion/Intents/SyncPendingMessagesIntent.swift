@@ -26,7 +26,7 @@ struct SyncPendingMessagesIntent: AppIntent {
             let context = try LocalSMSStore.makeContext()
             let descriptor = FetchDescriptor<SMSMessageRecord>(
                 predicate: #Predicate { $0.syncState == "pending" },
-                sortBy: [SortDescriptor(\\SMSMessageRecord.receivedAt)]
+                sortBy: [SortDescriptor(\SMSMessageRecord.receivedAt)]
             )
             let pending = try context.fetch(descriptor)
             guard !pending.isEmpty else {
