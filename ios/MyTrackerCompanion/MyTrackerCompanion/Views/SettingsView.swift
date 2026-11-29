@@ -6,6 +6,7 @@ struct SettingsView: View {
     @State private var deviceName = "MyTracker iPhone"
     @State private var notice = ""
     @State private var isWorking = false
+    @State private var hasPairedDevice = false
 
     private let api = SupabaseFunctionsAPI()
 
@@ -41,7 +42,7 @@ struct SettingsView: View {
 
                 Section("Import privacy") {
                     Label("Original SMS text is kept in the local SwiftData store.", systemImage: "iphone")
-                    Label("Supabase receives the message transiently for parsing; database rows retain transaction/event metadata, not the message body.", systemImage: "lock.shield")
+                    Label("Supabase receives recognized messages transiently for parsing; database rows retain transaction/event metadata, not the message body.", systemImage: "lock.shield")
                     Label("Only approved paired devices can submit imports.", systemImage: "checkmark.shield")
                     Text("Unclassified messages remain on the iPhone and are not uploaded by the app's sync flow.")
                         .font(.caption)
@@ -50,16 +51,16 @@ struct SettingsView: View {
 
                 if !notice.isEmpty {
                     Section("Status") {
-                        Text(notice)
-                            .font(.footnote)
+                        Text(notice).font(.footnote)
                     }
                 }
 
-                if (try? KeychainDeviceStore.load()) ?? nil != nil {
+                if hasPairedDevice {
                     Section {
                         Button("Forget pairing on this iPhone", role: .destructive) {
                             do {
                                 try KeychainDeviceStore.remove()
+                                hasPairedDevice = false
                                 deviceStatus = "Not paired"
                                 notice = "Local device credentials removed. Also revoke the device from MyTracker to disable its server credential."
                             } catch {
@@ -93,6 +94,7 @@ struct SettingsView: View {
                 deviceSecret: response.deviceSecret,
                 deviceName: response.deviceIdentifier
             ))
+            hasPairedDevice = true
             pairingCode = ""
             deviceStatus = response.status.replacingOccurrences(of: "_", with: " ").capitalized
             notice = response.message
@@ -106,9 +108,11 @@ struct SettingsView: View {
         guard !isWorking else { return }
         do {
             guard let credentials = try KeychainDeviceStore.load() else {
+                hasPairedDevice = false
                 deviceStatus = "Not paired"
                 return
             }
+            hasPairedDevice = true
             isWorking = true
             defer { isWorking = false }
             let response = try await api.getDeviceStatus(secret: credentials.deviceSecret)
