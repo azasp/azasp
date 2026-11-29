@@ -115,7 +115,7 @@ struct ContentView: View {
         defer { isWorking = false }
 
         do {
-            let messages = try SharedMessageInbox.drain()
+            let messages = try SharedMessageInbox.snapshot()
             var inserted = 0
             for message in messages {
                 let fingerprint = message.fingerprint
@@ -131,6 +131,7 @@ struct ContentView: View {
                 }
             }
             try modelContext.save()
+            try SharedMessageInbox.remove(Set(messages.map(\.fingerprint)))
             queueNotice = inserted == 0
                 ? "No new shortcut messages waiting."
                 : "Added \(inserted) new message(s) to local history."
