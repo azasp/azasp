@@ -7,7 +7,7 @@ const source = await readFile(new URL("../assets/js/modules/expenses.js", import
 const sandbox = {};
 sandbox.globalThis = sandbox;
 vm.runInNewContext(
-  source + "\nglobalThis.__imazingTest = { exParseImazingCSV, exImazingRecord, exParseImazingBankMessage };",
+  source + "\nglobalThis.__imazingTest = { exParseImazingCSV, exImazingRecord, exParseImazingBankMessage, exImazingDeviceLabel };",
   sandbox,
   { filename: "expenses.js" }
 );
@@ -61,4 +61,12 @@ test("excludes messages sent from the iPhone", () => {
   const item = parser.exImazingRecord(rows[0], 0);
   assert.equal(item.eventKind, "outgoing");
   assert.equal(item.selectedType, "");
+});
+
+
+test("maps each selected iPhone to a stable, readable import device label", () => {
+  assert.equal(parser.exImazingDeviceLabel("iphone_1"), "iMazing CSV · iPhone 1");
+  assert.equal(parser.exImazingDeviceLabel("iphone_2"), "iMazing CSV · iPhone 2");
+  assert.equal(parser.exImazingDeviceLabel(""), "");
+  assert.equal(parser.exImazingDeviceLabel("unknown"), "");
 });
