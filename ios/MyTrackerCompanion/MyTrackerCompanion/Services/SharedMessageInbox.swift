@@ -14,9 +14,8 @@ enum SharedMessageInboxError: LocalizedError {
     }
 }
 
-/// A tiny App Group inbox. App Intents append messages here; the main app imports
-/// them into SwiftData and then clears the queue. The original message body stays
-/// on the device and is not written to Supabase tables.
+/// App Intents append SMS records here, and can upload approved transactions
+/// without opening the app. The main app later drains the same queue into SwiftData.
 enum SharedMessageInbox {
     private static let fileName = "pending-sms-imports.json"
     private static let lock = NSLock()
@@ -34,6 +33,37 @@ enum SharedMessageInbox {
                 next.append(message)
             }
             return next
+        }
+    }
+
+    static func pending() throws -> [IncomingSMS] {
+        var result: [IncomingSMS] = []
+        try mutate { current in
+            result = current.filter { $0.syncState == "pending" }
+            return current
+        }
+        return result
+    }
+
+    static func markSynced(_ fingerprints: Set<String>) throws {
+        guard !fingerprints.isEmpty else { return }
+        try mutate { current in
+            current.map { message in
+                var updated = message
+                if fingerprints.contains(message.fingerprint) { updated.syncState = "synced" }
+                return updated
+            }
+        }
+    }
+
+    static func markLocalOnly(_ fingerprints: Set<String>) throws {
+        guard !fingerprints.isEmpty else { return }
+        try mutate { current in
+            current.map { message in
+                var updated = message
+                if fingerprints.contains(message.fingerprint) { updated.syncState = "local_only" }
+                return updated
+            }
         }
     }
 
@@ -60,8 +90,7 @@ enum SharedMessageInbox {
                 let existing = (try? Data(contentsOf: coordinatedURL))
                     .flatMap { try? JSONDecoder().decode([IncomingSMS].self, from: $0) } ?? []
                 let updated = transform(existing)
-                let data = try JSONEncoder().encode(updated)
-                try data.write(to: coordinatedURL, options: .atomic)
+                try JSONEncoder().encode(updated).write(to: coordinatedURL, options: .atomic)
             } catch {
                 operationError = error
             }
