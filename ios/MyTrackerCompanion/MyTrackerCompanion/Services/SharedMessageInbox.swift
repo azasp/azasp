@@ -81,6 +81,11 @@ enum SharedMessageInbox {
         lock.lock()
         defer { lock.unlock() }
 
+        // NSFileCoordinator needs a target URL. Create an empty JSON queue on first use.
+        if !FileManager.default.fileExists(atPath: url.path) {
+            try Data("[]".utf8).write(to: url, options: .atomic)
+        }
+
         let coordinator = NSFileCoordinator(filePresenter: nil)
         var coordinationError: NSError?
         var operationError: Error?
