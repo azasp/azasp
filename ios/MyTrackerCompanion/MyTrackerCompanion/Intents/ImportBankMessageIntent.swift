@@ -37,26 +37,26 @@ enum AppIntentImportError: LocalizedError {
 }
 
 struct MyTrackerAppShortcuts: AppShortcutsProvider {
+    @AppShortcutsBuilder
     static var appShortcuts: [AppShortcut] {
-        [
-            AppShortcut(
-                intent: ImportBankMessageIntent(),
-                phrases: [
-                    "Queue this SMS in \(.applicationName)",
-                    "Import a bank message into \(.applicationName)"
-                ],
-                shortTitle: "Queue SMS",
-                systemImageName: "tray.and.arrow.down"
-            ),
-            AppShortcut(
-                intent: SyncPendingMessagesIntent(),
-                phrases: [
-                    "Sync pending messages to \(.applicationName)",
-                    "Sync bank SMS with \(.applicationName)"
-                ],
-                shortTitle: "Sync SMS",
-                systemImageName: "arrow.triangle.2.circlepath"
-            )
-        ]
+        AppShortcut(
+            intent: ImportBankMessageIntent(),
+            phrases: [
+                "Queue this SMS in \\(.applicationName)",
+                "Import a bank message into \\(.applicationName)"
+            ],
+            shortTitle: "Queue SMS",
+            systemImageName: "tray.and.arrow.down"
+        )
+
+        AppShortcut(
+            intent: SyncPendingMessagesIntent(),
+            phrases: [
+                "Sync pending messages to \\(.applicationName)",
+                "Sync bank SMS with \\(.applicationName)"
+            ],
+            shortTitle: "Sync SMS",
+            systemImageName: "arrow.triangle.2.circlepath"
+        )
     }
 }
