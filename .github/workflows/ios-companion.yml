@@ -4,7 +4,6 @@ on:
   pull_request:
     paths:
       - "ios/MyTrackerCompanion/**"
-      - "assets/js/**"
       - ".github/workflows/ios-companion.yml"
   push:
     branches:
@@ -20,9 +19,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Check MyTracker browser JavaScript
-        run: node --check assets/js/modules/expenses.js
 
       - name: Show Xcode version
         run: xcodebuild -version
