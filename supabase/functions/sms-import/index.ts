@@ -116,7 +116,21 @@ Deno.serve(async (req: Request) => {
     const event = storedByHash.get(x.message_hash);
     return event && !event.linked_expense_id;
   });
-  const transactions = pending.filter(x => x.event_kind === "expense_debit" || x.event_kind === "income_credit");
+  const transactionCandidates = pending.filter(x => x.event_kind === "expense_debit" || x.event_kind === "income_credit");
+  const candidateHashes = [...new Set(transactionCandidates.map(x => x.message_hash))];
+  // CSV imports from the MyTracker website have no source device, but carry the
+  // same family_id + SHA-256 body hash. Reuse those expenses when the native
+  // iPhone companion later imports the same message, avoiding cross-channel duplicates.
+  const familyExpenseLookup = candidateHashes.length
+    ? await db.from("expenses").select("id,source_message_hash")
+      .eq("family_id", family.id).in("source_message_hash", candidateHashes)
+    : { data: [], error: null };
+  if (familyExpenseLookup.error) {
+    await db.from("expense_import_batches").update({ status: "partial", failed_messages: transactionCandidates.length, completed_at: new Date().toISOString() }).eq("id", batchId);
+    return json(500, { error: "Could not check transactions imported from other sources", detail: familyExpenseLookup.error.message, batch_id: batchId });
+  }
+  const byHash = new Map((familyExpenseLookup.data || []).map(x => [x.source_message_hash, x.id]));
+  const transactions = transactionCandidates.filter(x => !byHash.has(x.message_hash));
   const accountsResult = await db.from("financial_accounts").select("id,account_type,account_last4").eq("family_id", family.id).eq("is_active", true);
   const accounts = accountsResult.data || [];
   const expenseRows = transactions.map(x => {
@@ -136,8 +150,6 @@ Deno.serve(async (req: Request) => {
   if (expenseRows.length) {
     // Upsert is idempotent. Read back by unique source key so a prior successful insert
     // followed by a failed event-link update is also repaired on retry.
-    // Snapshot existing source keys before the idempotent upsert so this batch's
-    // imported count reflects newly-created expenses, not old rows found on retry.
     const sourceHashes = expenseRows.map(x => x.source_message_hash);
     const before = await db.from("expenses").select("source_message_hash")
       .eq("source_family_device_id", device.id).in("source_message_hash", sourceHashes);
@@ -159,19 +171,21 @@ Deno.serve(async (req: Request) => {
       await db.from("expense_import_batches").update({ status: "partial", failed_messages: expenseRows.length, completed_at: new Date().toISOString() }).eq("id", batchId);
       return json(500, { error: "Transactions saved but links could not be verified", detail: materialized.error.message, batch_id: batchId });
     }
-    const byHash = new Map((materialized.data || []).map(x => [x.source_message_hash, x.id]));
-    for (const event of stored.data || []) {
-      const expenseId = byHash.get(event.message_hash);
-      if (expenseId && !event.linked_expense_id) {
-        const linked = await db.from("sms_import_events").update({ linked_expense_id: expenseId })
-          .eq("id", event.id).is("linked_expense_id", null);
-        if (linked.error) {
-          await db.from("expense_import_batches").update({ status: "partial", failed_messages: 1, completed_at: new Date().toISOString() }).eq("id", batchId);
-          return json(500, { error: "Transaction saved but event link could not be completed", detail: linked.error.message, batch_id: batchId });
-        }
+    for (const expense of materialized.data || []) byHash.set(expense.source_message_hash, expense.id);
+    imported = (materialized.data || []).filter(x => !existingHashes.has(x.source_message_hash)).length;
+  }
+  // Link newly received SMS events to either the newly created expense or a
+  // matching expense that was previously imported from an iMazing CSV.
+  for (const event of stored.data || []) {
+    const expenseId = byHash.get(event.message_hash);
+    if (expenseId && !event.linked_expense_id) {
+      const linked = await db.from("sms_import_events").update({ linked_expense_id: expenseId })
+        .eq("id", event.id).is("linked_expense_id", null);
+      if (linked.error) {
+        await db.from("expense_import_batches").update({ status: "partial", failed_messages: 1, completed_at: new Date().toISOString() }).eq("id", batchId);
+        return json(500, { error: "Transaction saved but event link could not be completed", detail: linked.error.message, batch_id: batchId });
       }
     }
-    imported = (materialized.data || []).filter(x => !existingHashes.has(x.source_message_hash)).length;
   }
   const skipped = normalized.length - transactions.length;
   await db.from("expense_import_batches").update({
