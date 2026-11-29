@@ -10,7 +10,6 @@
 		A20000000000000000000002 /* AppConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* AppConfiguration.swift */; };
 		A20000000000000000000003 /* IncomingSMS.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000003 /* IncomingSMS.swift */; };
 		A20000000000000000000004 /* SMSMessageRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000004 /* SMSMessageRecord.swift */; };
-		A20000000000000000000005 /* SharedMessageInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000005 /* SharedMessageInbox.swift */; };
 		A20000000000000000000006 /* IndiaBankSmsParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000006 /* IndiaBankSmsParser.swift */; };
 		A20000000000000000000007 /* KeychainDeviceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000007 /* KeychainDeviceStore.swift */; };
 		A20000000000000000000008 /* SupabaseFunctionsAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000008 /* SupabaseFunctionsAPI.swift */; };
@@ -26,7 +25,6 @@
 		A10000000000000000000002 /* AppConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfiguration.swift; sourceTree = "<group>"; };
 		A10000000000000000000003 /* IncomingSMS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IncomingSMS.swift; sourceTree = "<group>"; };
 		A10000000000000000000004 /* SMSMessageRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SMSMessageRecord.swift; sourceTree = "<group>"; };
-		A10000000000000000000005 /* SharedMessageInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedMessageInbox.swift; sourceTree = "<group>"; };
 		A10000000000000000000006 /* IndiaBankSmsParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndiaBankSmsParser.swift; sourceTree = "<group>"; };
 		A10000000000000000000007 /* KeychainDeviceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainDeviceStore.swift; sourceTree = "<group>"; };
 		A10000000000000000000008 /* SupabaseFunctionsAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseFunctionsAPI.swift; sourceTree = "<group>"; };
@@ -77,7 +75,7 @@
 		};
 		AA00000000000000000004 /* App */ = {isa = PBXGroup; children = (A10000000000000000000001, A10000000000000000000002,); path = App; sourceTree = "<group>"; };
 		AA00000000000000000005 /* Models */ = {isa = PBXGroup; children = (A10000000000000000000003, A10000000000000000000004,); path = Models; sourceTree = "<group>"; };
-		AA00000000000000000006 /* Services */ = {isa = PBXGroup; children = (A10000000000000000000005, A10000000000000000000006, A10000000000000000000007, A10000000000000000000008,); path = Services; sourceTree = "<group>"; };
+		AA00000000000000000006 /* Services */ = {isa = PBXGroup; children = (A10000000000000000000006, A10000000000000000000007, A10000000000000000000008,); path = Services; sourceTree = "<group>"; };
 		AA00000000000000000007 /* Intents */ = {isa = PBXGroup; children = (A10000000000000000000009, A10000000000000000000010,); path = Intents; sourceTree = "<group>"; };
 		AA00000000000000000008 /* Views */ = {isa = PBXGroup; children = (A10000000000000000000011, A10000000000000000000012, A10000000000000000000013,); path = Views; sourceTree = "<group>"; };
 		AA0000000000000000000A /* Resources */ = {isa = PBXGroup; children = (A10000000000000000000014,); path = Resources; sourceTree = "<group>"; };
@@ -126,7 +124,7 @@
 			files = (
 				A20000000000000000000001, A20000000000000000000002,
 				A20000000000000000000003, A20000000000000000000004,
-				A20000000000000000000005, A20000000000000000000006,
+				A20000000000000000000006,
 				A20000000000000000000007, A20000000000000000000008,
 				A20000000000000000000009, A20000000000000000000010,
 				A20000000000000000000011, A20000000000000000000012,
