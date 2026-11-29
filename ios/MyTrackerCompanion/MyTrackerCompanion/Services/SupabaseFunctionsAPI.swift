@@ -20,7 +20,7 @@ struct DeviceStatusResponse: Decodable {
     let deviceID: String
     let status: String
     let deviceIdentifier: String
-    let lastImportAt: Date?
+    let lastImportAt: String?
 
     enum CodingKeys: String, CodingKey {
         case deviceID = "device_id"
@@ -74,7 +74,6 @@ final class SupabaseFunctionsAPI {
     init(session: URLSession = .shared) {
         self.session = session
         decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
     }
 
     func registerDevice(pairingCode: String, deviceName: String) async throws -> DeviceRegistrationResponse {
