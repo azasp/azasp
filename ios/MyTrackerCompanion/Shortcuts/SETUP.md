@@ -7,7 +7,7 @@ Requires iOS 26 or later for the Messages search action. Install the MyTracker C
 This imports the messages that remain available in Messages on this iPhone. Create one Find Message search per bank sender ID if your bank uses different sender IDs (for example, bank short codes can vary by alert type). You can merge the results into the same repeat loop.
 
 1. Open **Shortcuts** > **+** > **New Shortcut** and name it MyTracker - Import Bank History.
-2. Add the Messages action **Find Message** (not the Mail app's Find Message action). On iOS 27, use its sender filter to select the exact bank sender ID shown in your alerts. Leave the date filter unset to search all available history for that sender. Turn **Limit** off. If the action asks for full Messages access, allow it.
+3. Add the Messages action **Find Message** (not the Mail app's Find Message action). On iOS 27, use its sender filter to select the exact bank sender ID shown in your alerts. Leave the date filter unset to search all available history for that sender. Turn **Limit** off. If the action asks for full Messages access, allow it.
 4. Add **Repeat with Each** over the Find Message result.
 5. Inside the repeat, use the Repeat Item's message fields (Message Body, Sender, and Date). Use **Get Details of Messages** or the Repeat Item's magic-variable properties, depending on the options shown by your iOS version.
 6. Add the MyTracker app action **Queue SMS**. Map Message Text = Message Body, Sender = Sender, Received At = Date.
