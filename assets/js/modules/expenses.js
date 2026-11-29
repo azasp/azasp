@@ -107,7 +107,7 @@ function exParseImazingDate(value) {
         if (meridiem === "AM" && hour === 12) hour = 0;
         if (month >= 1 && month <= 12 && day >= 1 && day <= 31 && hour <= 23 && minute <= 59 && secondValue <= 59) {
             const date = year + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0");
-            return { date, timestamp: new Date(Date.UTC(year, month - 1, day, hour, minute, secondValue)).toISOString() };
+            return { date, timestamp: new Date(year, month - 1, day, hour, minute, secondValue).toISOString() };
         }
     }
     const parsed = new Date(v);
@@ -150,7 +150,7 @@ function exImazingRecord(o, index) {
         index, body, sender: sender || chat || "Unknown sender", chat, date: date?.date || "",
         timestamp: date?.timestamp || "", eventKind: senderIsMe ? "outgoing" : parsed.eventKind,
         amount: parsed.amount, merchant: parsed.merchant, paymentMethod: parsed.paymentMethod,
-        serviceType: exPick(o, ["service_type", "message_type"]), selectedType: senderIsMe ? "" :
+        serviceType: exPick(o, ["service_type", "message_type"]), selectedType: senderIsMe || !date ? "" :
             (parsed.eventKind === "expense_debit" ? "expense" : parsed.eventKind === "income_credit" ? "income" : "")
     };
 }
@@ -190,7 +190,7 @@ function exImazingSmsImportBox(canEdit) {
             const row = el("div"); row.style.cssText = "display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)";
             const left = el("div"); left.style.cssText = "flex:1;min-width:0";
             const title = item.date + " · " + item.sender + (item.amount ? " · " + exMoney(item.amount) : "");
-            left.append(el("div", null, title), el("div", "sub", item.eventKind === "expense_debit" ? "Expense / debit" : item.eventKind === "income_credit" ? "Income / credit" : item.eventKind === "needs_review" ? "Amount found — choose direction" : item.eventKind === "card_payment" ? "Card payment / bill notice — excluded to avoid double counting" : item.eventKind === "outgoing" ? "Sent from this iPhone — excluded" : "Not recognized as a transaction"));
+            left.append(el("div", null, title), el("div", "sub", !item.date ? "Missing message date/time — excluded" : item.eventKind === "expense_debit" ? "Expense / debit" : item.eventKind === "income_credit" ? "Income / credit" : item.eventKind === "needs_review" ? "Amount found — choose direction" : item.eventKind === "card_payment" ? "Card payment / bill notice — excluded to avoid double counting" : item.eventKind === "outgoing" ? "Sent from this iPhone — excluded" : "Not recognized as a transaction"));
             const snippet = item.body.length > 105 ? item.body.slice(0, 102) + "…" : item.body;
             left.append(el("div", "sub", snippet));
             if (item.eventKind === "needs_review" && item.date) {
@@ -244,8 +244,8 @@ function exImazingSmsImportBox(canEdit) {
             const candidates = Array.from(keyed.values());
             const allHashes = candidates.map(x => x.messageHash);
             const existing = new Set();
-            for (let start = 0; start < allHashes.length; start += 200) {
-                const chunk = allHashes.slice(start, start + 200);
+            for (let start = 0; start < allHashes.length; start += 100) {
+                const chunk = allHashes.slice(start, start + 100);
                 const { data, error } = await sb.from("expenses").select("source_message_hash,import_hash")
                     .in("source_message_hash", chunk);
                 if (error) throw error;
