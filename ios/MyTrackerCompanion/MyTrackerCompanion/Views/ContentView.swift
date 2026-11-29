@@ -6,7 +6,6 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Query(sort: \SMSMessageRecord.receivedAt, order: .reverse) private var records: [SMSMessageRecord]
 
-    @State private var queueNotice = "Ready"
     @State private var syncNotice = ""
     @State private var isWorking = false
 
@@ -24,12 +23,10 @@ struct ContentView: View {
                 .tabItem { Label("Setup", systemImage: "gearshape") }
         }
         .task {
-            processSharedInbox()
             await syncPendingMessages()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
-                processSharedInbox()
                 Task { await syncPendingMessages() }
             }
         }
@@ -53,18 +50,13 @@ struct ContentView: View {
 
                     GroupBox("Import status") {
                         VStack(alignment: .leading, spacing: 8) {
-                            Label(queueNotice, systemImage: "tray.and.arrow.down")
+                            Label("Shortcuts save messages directly to this iPhone.", systemImage: "iphone")
                             if !syncNotice.isEmpty {
                                 Text(syncNotice).font(.footnote).foregroundStyle(.secondary)
                             }
-                            HStack {
-                                Button("Process Shortcut Queue") { processSharedInbox() }
-                                    .buttonStyle(.bordered)
-                                    .disabled(isWorking)
-                                Button("Sync Now") { Task { await syncPendingMessages() } }
-                                    .buttonStyle(.borderedProminent)
-                                    .disabled(isWorking || pendingRecords.isEmpty)
-                            }
+                            Button("Sync Now") { Task { await syncPendingMessages() } }
+                                .buttonStyle(.borderedProminent)
+                                .disabled(isWorking || pendingRecords.isEmpty)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -109,36 +101,6 @@ struct ContentView: View {
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
     }
 
-    private func processSharedInbox() {
-        guard !isWorking else { return }
-        isWorking = true
-        defer { isWorking = false }
-
-        do {
-            let messages = try SharedMessageInbox.snapshot()
-            var inserted = 0
-            for message in messages {
-                let fingerprint = message.fingerprint
-                let descriptor = FetchDescriptor<SMSMessageRecord>(
-                    predicate: #Predicate { $0.fingerprint == fingerprint }
-                )
-                if try modelContext.fetch(descriptor).isEmpty {
-                    modelContext.insert(SMSMessageRecord(
-                        message: message,
-                        parsed: IndiaBankSmsParser.parse(message.body)
-                    ))
-                    inserted += 1
-                }
-            }
-            try modelContext.save()
-            try SharedMessageInbox.remove(Set(messages.map(\.fingerprint)))
-            queueNotice = inserted == 0
-                ? "No new shortcut messages waiting."
-                : "Added \(inserted) new message(s) to local history."
-        } catch {
-            queueNotice = error.localizedDescription
-        }
-    }
 
     @MainActor
     private func syncPendingMessages() async {
