@@ -1,0 +1,153 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A20000000000000000000001 /* MyTrackerCompanionApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000001 /* MyTrackerCompanionApp.swift */; };
+		A20000000000000000000002 /* AppConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* AppConfiguration.swift */; };
+		A20000000000000000000003 /* IncomingSMS.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000003 /* IncomingSMS.swift */; };
+		A20000000000000000000004 /* SMSMessageRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000004 /* SMSMessageRecord.swift */; };
+		A20000000000000000000005 /* SharedMessageInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000005 /* SharedMessageInbox.swift */; };
+		A20000000000000000000006 /* IndiaBankSmsParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000006 /* IndiaBankSmsParser.swift */; };
+		A20000000000000000000007 /* KeychainDeviceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000007 /* KeychainDeviceStore.swift */; };
+		A20000000000000000000008 /* SupabaseFunctionsAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000008 /* SupabaseFunctionsAPI.swift */; };
+		A20000000000000000000009 /* ImportBankMessageIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000009 /* ImportBankMessageIntent.swift */; };
+		A20000000000000000000010 /* SyncPendingMessagesIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000010 /* SyncPendingMessagesIntent.swift */; };
+		A20000000000000000000011 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000011 /* ContentView.swift */; };
+		A20000000000000000000012 /* SMSHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000012 /* SMSHistoryView.swift */; };
+		A20000000000000000000013 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* SettingsView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A10000000000000000000001 /* MyTrackerCompanionApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyTrackerCompanionApp.swift; sourceTree = "<group>"; };
+		A10000000000000000000002 /* AppConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfiguration.swift; sourceTree = "<group>"; };
+		A10000000000000000000003 /* IncomingSMS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IncomingSMS.swift; sourceTree = "<group>"; };
+		A10000000000000000000004 /* SMSMessageRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SMSMessageRecord.swift; sourceTree = "<group>"; };
+		A10000000000000000000005 /* SharedMessageInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedMessageInbox.swift; sourceTree = "<group>"; };
+		A10000000000000000000006 /* IndiaBankSmsParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndiaBankSmsParser.swift; sourceTree = "<group>"; };
+		A10000000000000000000007 /* KeychainDeviceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainDeviceStore.swift; sourceTree = "<group>"; };
+		A10000000000000000000008 /* SupabaseFunctionsAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseFunctionsAPI.swift; sourceTree = "<group>"; };
+		A10000000000000000000009 /* ImportBankMessageIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportBankMessageIntent.swift; sourceTree = "<group>"; };
+		A10000000000000000000010 /* SyncPendingMessagesIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncPendingMessagesIntent.swift; sourceTree = "<group>"; };
+		A10000000000000000000011 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A10000000000000000000012 /* SMSHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SMSHistoryView.swift; sourceTree = "<group>"; };
+		A10000000000000000000013 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		A10000000000000000000014 /* MyTracker.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MyTracker.entitlements; sourceTree = "<group>"; };
+		A10000000000000000000015 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		A10000000000000000000016 /* Secrets.example.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.example.xcconfig; sourceTree = "<group>"; };
+		A10000000000000000000020 /* MyTrackerCompanion.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MyTrackerCompanion.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000021 /* MyTrackerCompanion.xcscheme */ = {isa = PBXFileReference; lastKnownFileType = text; path = MyTrackerCompanion.xcscheme; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A30000000000000000000001 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AA00000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				AA00000000000000000003 /* MyTrackerCompanion */,
+				AA00000000000000000009 /* Config */,
+				AA00000000000000000002 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AA00000000000000000002 /* Products */ = {
+			isa = PBXGroup;
+			children = (A10000000000000000000020 /* MyTrackerCompanion.app */,);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AA00000000000000000003 /* MyTrackerCompanion */ = {
+			isa = PBXGroup;
+			children = (
+				AA00000000000000000004 /* App */,
+				AA00000000000000000005 /* Models */,
+				AA00000000000000000006 /* Services */,
+				AA00000000000000000007 /* Intents */,
+				AA00000000000000000008 /* Views */,
+				AA0000000000000000000A /* Resources */,
+			);
+			path = MyTrackerCompanion;
+			sourceTree = "<group>";
+		};
+		AA00000000000000000004 /* App */ = {isa = PBXGroup; children = (A10000000000000000000001, A10000000000000000000002,); path = App; sourceTree = "<group>"; };
+		AA00000000000000000005 /* Models */ = {isa = PBXGroup; children = (A10000000000000000000003, A10000000000000000000004,); path = Models; sourceTree = "<group>"; };
+		AA00000000000000000006 /* Services */ = {isa = PBXGroup; children = (A10000000000000000000005, A10000000000000000000006, A10000000000000000000007, A10000000000000000000008,); path = Services; sourceTree = "<group>"; };
+		AA00000000000000000007 /* Intents */ = {isa = PBXGroup; children = (A10000000000000000000009, A10000000000000000000010,); path = Intents; sourceTree = "<group>"; };
+		AA00000000000000000008 /* Views */ = {isa = PBXGroup; children = (A10000000000000000000011, A10000000000000000000012, A10000000000000000000013,); path = Views; sourceTree = "<group>"; };
+		AA0000000000000000000A /* Resources */ = {isa = PBXGroup; children = (A10000000000000000000014,); path = Resources; sourceTree = "<group>"; };
+		AA00000000000000000009 /* Config */ = {isa = PBXGroup; children = (A10000000000000000000015, A10000000000000000000016,); path = Config; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AB00000000000000000001 /* MyTrackerCompanion */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AC00000000000000000002;
+			buildPhases = (A30000000000000000000002 /* Sources */, A30000000000000000000001 /* Frameworks */, A30000000000000000000003 /* Resources */,);
+			buildRules = ();
+			dependencies = ();
+			name = MyTrackerCompanion;
+			productName = MyTrackerCompanion;
+			productReference = A10000000000000000000020 /* MyTrackerCompanion.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AD00000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2600; TargetAttributes = {AB00000000000000000001 = {CreatedOnToolsVersion = 26.0; }; }; };
+			buildConfigurationList = AC00000000000000000001;
+			compatibilityVersion = "Xcode 16.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base,);
+			mainGroup = AA00000000000000000001;
+			productRefGroup = AA00000000000000000002 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (AB00000000000000000001 /* MyTrackerCompanion */,);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A30000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A30000000000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A20000000000000000000001, A20000000000000000000002,
+				A20000000000000000000003, A20000000000000000000004,
+				A20000000000000000000005, A20000000000000000000006,
+				A20000000000000000000007, A20000000000000000000008,
+				A20000000000000000000009, A20000000000000000000010,
+				A20000000000000000000011, A20000000000000000000012,
+				A20000000000000000000013,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AE00000000000000000001 /* Project Debug */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; CLANG_WARN_BOOL_CONVERSION = YES; CLANG_WARN_COMMA = YES; CLANG_WARN_CONSTANT_CONVERSION = YES; CLANG_WARN_EMPTY_BODY = YES; CLANG_WARN_ENUM_CONVERSION = YES; CLANG_WARN_INT_CONVERSION = YES; CLANG_WARN_OBJC_ROOT_CLASS = YES; CLANG_WARN_UNREACHABLE_CODE = YES; COPY_PHASE_STRIP = NO; DEBUG_INFORMATION_FORMAT = dwarf; ENABLE_STRICT_OBJC_MSGSEND = YES; GCC_C_LANGUAGE_STANDARD = gnu17; GCC_NO_COMMON_BLOCKS = YES; IPHONEOS_DEPLOYMENT_TARGET = 26.0; SDKROOT = iphoneos; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
+		AE00000000000000000002 /* Project Release */ = {isa = XCBuildConfiguration; buildSettings = {CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; ENABLE_NS_ASSERTIONS = NO; IPHONEOS_DEPLOYMENT_TARGET = 26.0; SDKROOT = iphoneos; SWIFT_COMPILATION_MODE = wholemodule; SWIFT_OPTIMIZATION_LEVEL = "-O"; }; name = Release; };
+		AE00000000000000000003 /* App Debug */ = {isa = XCBuildConfiguration; baseConfigurationReference = A10000000000000000000015 /* Base.xcconfig */; buildSettings = {CODE_SIGN_ENTITLEMENTS = MyTrackerCompanion/Resources/MyTracker.entitlements; CURRENT_PROJECT_VERSION = 1; ENABLE_PREVIEWS = YES; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = MyTracker; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance"; INFOPLIST_KEY_MyTrackerAppGroupIdentifier = "group.com.azasp.mytracker"; INFOPLIST_KEY_MyTrackerSupabaseURL = "$(MYTRACKER_SUPABASE_URL)"; INFOPLIST_KEY_MyTrackerSupabasePublishableKey = "$(MYTRACKER_SUPABASE_PUBLISHABLE_KEY)"; IPHONEOS_DEPLOYMENT_TARGET = 26.0; MARKETING_VERSION = 1.0.0; PRODUCT_BUNDLE_IDENTIFIER = com.azasp.mytracker.companion; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; name = Debug; };
+		AE00000000000000000004 /* App Release */ = {isa = XCBuildConfiguration; baseConfigurationReference = A10000000000000000000015 /* Base.xcconfig */; buildSettings = {CODE_SIGN_ENTITLEMENTS = MyTrackerCompanion/Resources/MyTracker.entitlements; CURRENT_PROJECT_VERSION = 1; ENABLE_PREVIEWS = YES; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = MyTracker; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance"; INFOPLIST_KEY_MyTrackerAppGroupIdentifier = "group.com.azasp.mytracker"; INFOPLIST_KEY_MyTrackerSupabaseURL = "$(MYTRACKER_SUPABASE_URL)"; INFOPLIST_KEY_MyTrackerSupabasePublishableKey = "$(MYTRACKER_SUPABASE_PUBLISHABLE_KEY)"; IPHONEOS_DEPLOYMENT_TARGET = 26.0; MARKETING_VERSION = 1.0.0; PRODUCT_BUNDLE_IDENTIFIER = com.azasp.mytracker.companion; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; name = Release; };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AC00000000000000000001 /* Project configuration list */ = {isa = XCConfigurationList; buildConfigurations = (AE00000000000000000001, AE00000000000000000002,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		AC00000000000000000002 /* Target configuration list */ = {isa = XCConfigurationList; buildConfigurations = (AE00000000000000000003, AE00000000000000000004,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+
+	};
+	rootObject = AD00000000000000000001 /* Project object */;
+}
