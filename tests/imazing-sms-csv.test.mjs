@@ -76,8 +76,8 @@ test("builds import options from any number of registered devices, not fixed iPh
   assert.deepEqual(
     devices.map(parser.exImazingDeviceOptionLabel),
     [
-      "Personal iPhone · Iphone · Approved",
-      "Family iPad · Ipad · Pending approval",
+      "Personal iPhone · iPhone · Approved",
+      "Family iPad · iPad · Pending approval",
       "Android Backup · Android · Suspended"
     ]
   );
