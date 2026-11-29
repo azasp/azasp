@@ -160,6 +160,12 @@ async function exSha256(value) {
     const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
     return Array.from(new Uint8Array(digest)).map(x => x.toString(16).padStart(2, "0")).join("");
 }
+function exImazingDeviceLabel(slot) {
+    return ({
+        iphone_1: "iMazing CSV · iPhone 1",
+        iphone_2: "iMazing CSV · iPhone 2"
+    })[slot] || "";
+}
 function exImazingSmsImportBox(canEdit) {
     const box = el("div", "card"); box.style.marginTop = "12px";
     box.append(el("b", null, "📥 Import SMS history from iMazing"));
@@ -167,6 +173,16 @@ function exImazingSmsImportBox(canEdit) {
     const help = el("div", "sub", "In iMazing: Messages → Export → Excel or CSV. Keep Include header row and Include chat session name enabled. The importer accepts comma, tab and semicolon delimiters.");
     help.style.marginTop = "5px"; box.append(help);
     if (!canEdit) { box.append(el("div", "sub", "Only administrators and parents can import transactions.")); return box }
+    const deviceSelect = el("select");
+    [["", "Select source iPhone…"], ["iphone_1", "iPhone 1"], ["iphone_2", "iPhone 2"]].forEach(([value, label]) => {
+        const option = el("option", null, label); option.value = value; deviceSelect.append(option);
+    });
+    deviceSelect.style.width = "100%"; deviceSelect.style.marginTop = "6px";
+    deviceSelect.setAttribute("aria-label", "Select the iPhone from which the CSV was exported");
+    box.append(el("div", "sub", "Which iPhone did you export this CSV from?"));
+    box.append(deviceSelect);
+    const deviceNote = el("div", "sub", "Use the same iPhone 1 / iPhone 2 choice every time you export from that phone. The selection is saved with the import and its transactions.");
+    deviceNote.style.marginTop = "4px"; box.append(deviceNote);
     const file = el("input"); file.type = "file"; file.accept = ".csv,text/csv"; file.style.width = "100%"; file.style.marginTop = "10px";
     file.setAttribute("aria-label", "Choose iMazing SMS CSV file");
     const status = el("div", "sub", "No file selected."); status.style.marginTop = "8px";
@@ -202,7 +218,7 @@ function exImazingSmsImportBox(canEdit) {
             } else if (item.selectedType) {
                 const tick = el("input"); tick.type = "checkbox"; tick.checked = item.selected !== false; tick.style.cssText = "flex:none;width:22px;height:22px";
                 tick.setAttribute("aria-label", "Include message from " + item.sender);
-                tick.onchange = () => { item.selected = tick.checked; importButton.disabled = counts().recognized < 1 };
+                tick.onchange = () => { item.selected = tick.checked; importButton.disabled = counts().recognized < 1 || !deviceSelect.value };
                 row.append(left, tick);
             } else row.append(left);
             preview.append(row);
@@ -211,8 +227,9 @@ function exImazingSmsImportBox(canEdit) {
             const note = el("div", "sub", "Showing the first " + shown.length + " messages. All clearly classified debit and credit messages are selected by default; unclassified messages are not imported.");
             note.style.marginTop = "6px"; preview.append(note);
         }
-        importButton.disabled = c.recognized < 1;
+        importButton.disabled = c.recognized < 1 || !deviceSelect.value;
     }
+    deviceSelect.onchange = () => renderPreview();
     file.onchange = async () => {
         records = []; fileName = ""; importButton.disabled = true; preview.textContent = ""; summary.textContent = "";
         const selected = file.files && file.files[0]; if (!selected) { status.textContent = "No file selected."; return }
@@ -231,6 +248,8 @@ function exImazingSmsImportBox(canEdit) {
         if (busy || !records.length) return;
         const selected = records.filter(x => x.date && (x.selectedType === "expense" || x.selectedType === "income") && x.selected !== false);
         if (!selected.length) { msg("Choose at least one recognized debit or credit to import."); return }
+        const deviceLabel = exImazingDeviceLabel(deviceSelect.value);
+        if (!deviceLabel) { msg("Select whether this CSV came from iPhone 1 or iPhone 2."); return }
         busy = true; importButton.disabled = true; status.textContent = "Checking existing imports…"; msg("Preparing iMazing SMS import…");
         let batchId = null, imported = 0;
         try {
@@ -269,7 +288,7 @@ function exImazingSmsImportBox(canEdit) {
             }
 
             const batchResult = await sb.from("expense_import_batches").insert({
-                user_id: me.id, family_id: familyId, source: "imazing_csv", device_id: "Windows / iMazing CSV",
+                user_id: me.id, family_id: familyId, source: "imazing_csv", device_id: deviceLabel,
                 total_messages: records.length, status: "processing"
             }).select("id").single();
             if (batchResult.error) throw batchResult.error;
@@ -291,6 +310,7 @@ function exImazingSmsImportBox(canEdit) {
                     account: null,
                     payment_method: item.paymentMethod,
                     source_app: "iMazing SMS",
+                    source_device_id: deviceLabel,
                     source_sender: item.sender,
                     original_message_date: item.timestamp,
                     import_batch_id: batchId,
