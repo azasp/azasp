@@ -29,3 +29,30 @@ final class SMSMessageRecord {
         syncNote = nil
     }
 }
+
+
+/// Shared persistent store used by the app and its App Intents.
+/// This avoids an App Group entitlement, so the app can be re-signed with
+/// a free Apple Account for personal sideloading.
+@MainActor
+enum LocalSMSStore {
+    static func makeContext() throws -> ModelContext {
+        let container = try ModelContainer(for: SMSMessageRecord.self)
+        return ModelContext(container)
+    }
+
+    static func enqueue(_ message: IncomingSMS) throws {
+        let context = try makeContext()
+        let fingerprint = message.fingerprint
+        let descriptor = FetchDescriptor<SMSMessageRecord>(
+            predicate: #Predicate { $0.fingerprint == fingerprint }
+        )
+        guard try context.fetch(descriptor).isEmpty else { return }
+
+        context.insert(SMSMessageRecord(
+            message: message,
+            parsed: IndiaBankSmsParser.parse(message.body)
+        ))
+        try context.save()
+    }
+}
