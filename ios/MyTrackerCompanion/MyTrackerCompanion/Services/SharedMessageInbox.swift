@@ -67,13 +67,20 @@ enum SharedMessageInbox {
         }
     }
 
-    static func drain() throws -> [IncomingSMS] {
-        var drained: [IncomingSMS] = []
+    static func snapshot() throws -> [IncomingSMS] {
+        var snapshot: [IncomingSMS] = []
         try mutate { current in
-            drained = current
-            return []
+            snapshot = current
+            return current
         }
-        return drained
+        return snapshot
+    }
+
+    static func remove(_ fingerprints: Set<String>) throws {
+        guard !fingerprints.isEmpty else { return }
+        try mutate { current in
+            current.filter { !fingerprints.contains($0.fingerprint) }
+        }
     }
 
     private static func mutate(_ transform: ([IncomingSMS]) -> [IncomingSMS]) throws {
