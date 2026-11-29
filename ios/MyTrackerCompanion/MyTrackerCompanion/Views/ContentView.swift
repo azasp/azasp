@@ -11,26 +11,26 @@ struct ContentView: View {
     @State private var isWorking = false
 
     private var pendingRecords: [SMSMessageRecord] {
-        records.filter { $0.syncState == "pending" }
+        records.filter { $0.syncState == "pending" && $0.eventKind != "unclassified" }
     }
 
     var body: some View {
         TabView {
             dashboard
                 .tabItem { Label("Overview", systemImage: "chart.bar.xaxis") }
-
             SMSHistoryView()
                 .tabItem { Label("Messages", systemImage: "message") }
-
             SettingsView()
                 .tabItem { Label("Setup", systemImage: "gearshape") }
         }
         .task {
             processSharedInbox()
+            await syncPendingMessages()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 processSharedInbox()
+                Task { await syncPendingMessages() }
             }
         }
     }
@@ -40,8 +40,7 @@ struct ContentView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("MyTracker Companion")
-                            .font(.largeTitle.bold())
+                        Text("MyTracker Companion").font(.largeTitle.bold())
                         Text("Your SMS stay on this iPhone. Parsed transaction data syncs to your MyTracker account.")
                             .foregroundStyle(.secondary)
                     }
@@ -56,9 +55,7 @@ struct ContentView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Label(queueNotice, systemImage: "tray.and.arrow.down")
                             if !syncNotice.isEmpty {
-                                Text(syncNotice)
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
+                                Text(syncNotice).font(.footnote).foregroundStyle(.secondary)
                             }
                             HStack {
                                 Button("Process Shortcut Queue") { processSharedInbox() }
@@ -75,8 +72,8 @@ struct ContentView: View {
                     GroupBox("How import works") {
                         VStack(alignment: .leading, spacing: 8) {
                             Label("Historical bank SMS: run the MyTracker History Import shortcut.", systemImage: "calendar")
-                            Label("New bank SMS: create a Message automation that queues each incoming alert.", systemImage: "bolt")
-                            Label("Unclassified messages remain local for review.", systemImage: "checklist")
+                            Label("New bank SMS: a Message automation queues the alert and runs Sync Pending SMS.", systemImage: "bolt")
+                            Label("Unclassified messages remain local only.", systemImage: "checklist")
                         }
                         .font(.subheadline)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -88,8 +85,7 @@ struct ContentView: View {
                                 Text(latest.sender).font(.caption).foregroundStyle(.secondary)
                                 Text(latest.body).lineLimit(3)
                                 Text(latest.receivedAt.formatted(date: .abbreviated, time: .shortened))
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
+                                    .font(.caption2).foregroundStyle(.secondary)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -160,15 +156,20 @@ struct ContentView: View {
                 sortBy: [SortDescriptor(\SMSMessageRecord.receivedAt)]
             )
             let pending = try modelContext.fetch(descriptor)
-            guard !pending.isEmpty else {
-                syncNotice = "Everything is already synced."
+            let classified = pending.filter { $0.eventKind != "unclassified" }
+            let localOnly = pending.filter { $0.eventKind == "unclassified" }
+            localOnly.forEach { $0.syncState = "local_only" }
+            try modelContext.save()
+
+            guard !classified.isEmpty else {
+                syncNotice = "No recognized transaction messages are waiting to sync."
                 return
             }
 
             var totalImported = 0
-            for start in stride(from: 0, to: pending.count, by: 250) {
-                let end = min(start + 250, pending.count)
-                let batch = Array(pending[start..<end])
+            for start in stride(from: 0, to: classified.count, by: 250) {
+                let end = min(start + 250, classified.count)
+                let batch = Array(classified[start..<end])
                 let payload = batch.map {
                     IncomingSMS(sender: $0.sender, body: $0.body, receivedAt: $0.receivedAt)
                 }
@@ -180,7 +181,7 @@ struct ContentView: View {
                 }
                 try modelContext.save()
             }
-            syncNotice = "Synced \(pending.count) messages. \(totalImported) new transaction(s) were created in MyTracker."
+            syncNotice = "Synced \(classified.count) messages. \(totalImported) new transaction(s) were created in MyTracker."
         } catch {
             syncNotice = error.localizedDescription
         }
