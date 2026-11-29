@@ -1,0 +1,15 @@
+// MyTracker iOS Companion build settings. Copy Secrets.example.xcconfig to Secrets.xcconfig.
+#include? "Secrets.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = com.azasp.mytracker.companion
+PRODUCT_NAME = MyTrackerCompanion
+IPHONEOS_DEPLOYMENT_TARGET = 26.0
+SWIFT_VERSION = 5.0
+TARGETED_DEVICE_FAMILY = 1
+GENERATE_INFOPLIST_FILE = YES
+INFOPLIST_KEY_CFBundleDisplayName = MyTracker
+INFOPLIST_KEY_MyTrackerSupabaseURL = $(MYTRACKER_SUPABASE_URL)
+INFOPLIST_KEY_MyTrackerSupabasePublishableKey = $(MYTRACKER_SUPABASE_PUBLISHABLE_KEY)
+INFOPLIST_KEY_MyTrackerAppGroupIdentifier = group.com.azasp.mytracker
+CODE_SIGN_ENTITLEMENTS = MyTrackerCompanion/Resources/MyTracker.entitlements
+CODE_SIGN_STYLE = Automatic
