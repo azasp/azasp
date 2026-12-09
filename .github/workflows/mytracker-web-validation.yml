@@ -4,15 +4,20 @@ on:
   pull_request:
     paths:
       - "assets/js/**"
-      - "tests/imazing-sms-csv.test.mjs"
+      - "assets/css/**"
+      - "index.html"
+      - "world-clock.html"
+      - "tests/**"
       - ".github/workflows/mytracker-web-validation.yml"
   push:
     branches:
       - main
-      - feature/imazing-sms-csv-import
     paths:
       - "assets/js/**"
-      - "tests/imazing-sms-csv.test.mjs"
+      - "assets/css/**"
+      - "index.html"
+      - "world-clock.html"
+      - "tests/**"
       - ".github/workflows/mytracker-web-validation.yml"
 
 jobs:
@@ -28,7 +33,12 @@ jobs:
           node-version: 22
 
       - name: Check browser JavaScript syntax
-        run: node --check assets/js/modules/expenses.js
+        run: |
+          node --check assets/js/modules/expenses.js
+          node --check assets/js/modules/world-clock.mjs
 
       - name: Test iMazing SMS CSV parsing
         run: node --test tests/imazing-sms-csv.test.mjs
+
+      - name: Test world clock time-zone formatting
+        run: node --test tests/world-clock.test.mjs
