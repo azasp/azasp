@@ -2,7 +2,6 @@ name: Supabase rotating heartbeat
 
 on:
   schedule:
-    # Run once per hour, offset from the top of the hour (UTC).
     - cron: "23 * * * *"
   workflow_dispatch:
 
@@ -18,22 +17,38 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
+      - name: Check out MyTracker configuration
+        uses: actions/checkout@v4
+
+      - name: Load public Supabase settings from config.js
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const config = fs.readFileSync('config.js', 'utf8');
+          const read = (name) => {
+            const match = config.match(new RegExp('const\\s+' + name + '\\s*=\\s*["\\x27]([^"\\x27]+)["\\x27]'));
+            if (!match) throw new Error('Missing ' + name + ' in config.js');
+            return match[1];
+          };
+          const url = read('SUPABASE_URL');
+          const key = read('SUPABASE_KEY');
+          if (!url.startsWith('https://')) throw new Error('SUPABASE_URL must use HTTPS');
+          if (!key.startsWith('sb_publishable_') && !key.startsWith('eyJ')) {
+            throw new Error('SUPABASE_KEY must be a publishable or legacy anon key');
+          }
+          fs.appendFileSync(process.env.GITHUB_ENV, 'SUPABASE_URL=' + url + '\\n');
+          fs.appendFileSync(process.env.GITHUB_ENV, 'SUPABASE_KEY=' + key + '\\n');
+          NODE
+
       - name: Rotate a read-only query across public-readable tables
         shell: bash
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           set -euo pipefail
 
-          if [[ -z "${SUPABASE_URL}" || -z "${SUPABASE_ANON_KEY}" ]]; then
-            echo "::error::Configure SUPABASE_URL and SUPABASE_ANON_KEY repository secrets."
-            exit 1
-          fi
-
-          # Only tables that currently grant SELECT to the anon role are included.
-          # RLS remains enabled. HEAD returns no row data to this workflow.
           TABLES=(
             entries
             expense_categories
@@ -54,12 +69,11 @@ jobs:
 
           echo "Heartbeat target: public.${table} (slot $((index + 1))/${#TABLES[@]})"
 
-          # HEAD executes a lightweight PostgREST read without downloading records.
           curl --fail --silent --show-error --head \
             --retry 2 --retry-delay 3 --retry-all-errors \
             --max-time 25 \
-            -H "apikey: ${SUPABASE_ANON_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            -H "apikey: ${SUPABASE_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_KEY}" \
             -H "Cache-Control: no-cache" \
             "${endpoint}"
 
