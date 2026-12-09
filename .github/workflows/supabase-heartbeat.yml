@@ -1,0 +1,80 @@
+name: Supabase rotating heartbeat
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-rotating-heartbeat
+  cancel-in-progress: false
+
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check out MyTracker configuration
+        uses: actions/checkout@v4
+
+      - name: Load public Supabase settings from config.js
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const config = fs.readFileSync('config.js', 'utf8');
+          const read = (name) => {
+            const match = config.match(new RegExp('const\\s+' + name + '\\s*=\\s*["\\x27]([^"\\x27]+)["\\x27]'));
+            if (!match) throw new Error('Missing ' + name + ' in config.js');
+            return match[1];
+          };
+          const url = read('SUPABASE_URL');
+          const key = read('SUPABASE_KEY');
+          if (!url.startsWith('https://')) throw new Error('SUPABASE_URL must use HTTPS');
+          if (!key.startsWith('sb_publishable_') && !key.startsWith('eyJ')) {
+            throw new Error('SUPABASE_KEY must be a publishable or legacy anon key');
+          }
+          fs.appendFileSync(process.env.GITHUB_ENV, 'SUPABASE_URL=' + url + '\\n');
+          fs.appendFileSync(process.env.GITHUB_ENV, 'SUPABASE_KEY=' + key + '\\n');
+          NODE
+
+      - name: Rotate a read-only query across public-readable tables
+        shell: bash
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+
+          TABLES=(
+            entries
+            expense_categories
+            expense_category_links
+            expense_import_batches
+            expense_subcategories
+            expense_subcategory_links
+            expenses
+            kids
+            masters
+            profiles
+            saved_expense_filters
+          )
+
+          index=$(( (RUN_NUMBER - 1) % ${#TABLES[@]} ))
+          table="${TABLES[$index]}"
+          endpoint="${SUPABASE_URL%/}/rest/v1/${table}?select=id&limit=1"
+
+          echo "Heartbeat target: public.${table} (slot $((index + 1))/${#TABLES[@]})"
+
+          curl --fail --silent --show-error --head \
+            --retry 2 --retry-delay 3 --retry-all-errors \
+            --max-time 25 \
+            -H "apikey: ${SUPABASE_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_KEY}" \
+            -H "Cache-Control: no-cache" \
+            "${endpoint}"
+
+          echo "Supabase heartbeat succeeded for public.${table}."
