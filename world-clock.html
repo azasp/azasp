@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f2f2f7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="World Clock">
+  <title>World Clock · MyTracker</title>
+  <link rel="stylesheet" href="assets/css/world-clock.css">
+</head>
+<body>
+  <main class="page">
+    <header class="page-header">
+      <a class="back-link" href="./" aria-label="Back to MyTracker">‹ <span>MyTracker</span></a>
+      <div class="eyebrow">WORLD CLOCK</div>
+      <h1>Your time, around the world.</h1>
+      <p class="intro">Five places. One glance. Always up to date.</p>
+      <div class="live-indicator"><span class="live-dot"></span> LIVE · UPDATES EVERY SECOND</div>
+    </header>
+    <section id="clock-grid" class="clock-grid" aria-label="World clocks" aria-live="off">
+      <div class="loading">Loading world clocks…</div>
+    </section>
+    <footer>Times are calculated on this device. No account, tracking, API or database required.</footer>
+  </main>
+  <script type="module" src="assets/js/modules/world-clock.mjs"></script>
+</body>
+</html>
